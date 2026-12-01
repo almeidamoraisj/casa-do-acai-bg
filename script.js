@@ -1,22 +1,112 @@
 // ---- Configuração ----
-const FREE_DELIVERY_NEIGHBORHOODS = ['BR-070','Cidade Jardim','Vila Maria','São José','Novo Horizonte','Palmares','Jardim dos Ipês','Nova Barra do Garças','Nova Barra','Abel Lira','Ouro Fino','Piracema','Serra Dourada','Cidade Universitária','Cristino Cortes','Coopema','Domingos Mariano','Sena Marques','São João'];
+// Taxas de Barra do Garças em reais. Altere apenas o valor do bairro desejado.
+const BARRA_NEIGHBORHOOD_FEES = Object.freeze({
+  "Abel Lira": 0,
+  "Alto Da Boa Vista": 0,
+  "Anchieta": 12,
+  "Barra Alimentos": 0,
+  "Beira Rio": 0,
+  "BR-070": 0,
+  "Bairro Campinas": 0,
+  "Centro": 0,
+  "Chácaras Sâo José": 0,
+  "Cidade Jardim": 0,
+  "Cidade Universitária": 0,
+  "Condomínio Parque da Serra": 12,
+  "Cristino Cortes": 0,
+  "De Fátima": 0,
+  "Dermat (Mª Lucia)": 6,
+  "Domingos Mariano": 0,
+  "IFMT": 0,
+  "Jardim Amazônia (BNH)": 6,
+  "Jardim Amazonia l": 6,
+  "Jardim Amazonia ll": 6,
+  "Jardim araguaia": 0,
+  "Jardim Bela Vista": 0,
+  "Jardim Cuiabá": 0,
+  "Jardim das Garças": 0,
+  "Jardim das Mangueiras": 6,
+  "Jardim dos Ipês": 0,
+  "Jardim Floresta": 0,
+  "Jardim Floresta I": 0,
+  "Jardim Moema": 0,
+  "Jardim Paraiso": 0,
+  "Jardim Petrópolis": 0,
+  "Jardim Pitaluga": 0,
+  "Jardim Rainha": 0,
+  "Jardim São Sebastião": 0,
+  "Jardim São Sebastião II": 0,
+  "Jardim Toledo": 0,
+  "Jardim Vista Alegre": 0,
+  "Jardim Vista Alegre II": 0,
+  "Jard. Rodrigues": 0,
+  "João XXIII": 0,
+  "Loteamento do Garças": 0,
+  "Loteamento Lacerda": 0,
+  "Loteamento Solar Ville": 0,
+  "Madre Marta": 0,
+  "Morada do Sol": 12,
+  "Nova Barra": 0,
+  "Nova Barra do Garças": 0,
+  "Novo Horizonte": 0,
+  "Ouro Fino": 0,
+  "Palmares": 0,
+  "Parque dos Tubarões": 0,
+  "Piracema": 0,
+  "Recanto Casarão": 0,
+  "Recanto das Acácias": 12,
+  "Remanescente I": 0,
+  "Remanescente II": 0,
+  "Remanescente III": 0,
+  "Remanescente IV": 0,
+  "Residencial Águas Quentes": 15,
+  "Residencial Bom Pastor": 0,
+  "Residencial Carvalho I e II": 0,
+  "Residencial GARÇAS": 0,
+  "Residencial Jardim Nova Canaã": 0,
+  "RESIDENCIAL JARDINS": 0,
+  "Residencial Monte Sinai": 0,
+  "Residencial Peixinho": 0,
+  "Residencial Roncador": 0,
+  "Residencial São Conrado": 0,
+  "Residencial Serra Azul": 0,
+  "Residencial TAMBURI": 0,
+  "Residencial Wilmar Peres de Farias": 0,
+  "Bairro Santa Rosa": 0,
+  "Bairro Santo Antonio": 0,
+  "Bairro São Benedito": 0,
+  "São João": 0,
+  "São José": 0,
+  "Sena Marques": 0,
+  "SERRA ALTA": 0,
+  "Serra Dourada": 0,
+  "Setor Cidade Velha": 0,
+  "Setor Industrial": 0,
+  "Setor Sul I": 0,
+  "Setor Sul II": 0,
+  "Setor Sul III": 0,
+  "Setor Sul IV": 0,
+  "Setor Sul V": 0,
+  "Bairro União": 0,
+  "UPA": 0,
+  "Vila Maria": 0,
+  "Vila Maria Gomes": 0,
+  "Vila Varjão": 0,
+  "Vila Varjão II": 0,
+  "V. M. Carmerino": 0,
+  "Zeca Ribeiro": 0,
+  "V. Serrinha": 0
+});
+const BARRA_DEFAULT_FEE = 0; // Bairro ainda não cadastrado, somente em Barra do Garças.
 function normalizeNeighborhood(value) { return String(value || '').replace(/^bairro\s+/i,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''); }
 function matchNeighborhood(value) {
   const normalized = normalizeNeighborhood(value);
-  const aliases = {jardimsenamarques:'Sena Marques'};
-  return aliases[normalized] || FREE_DELIVERY_NEIGHBORHOODS.find(name=>normalizeNeighborhood(name)===normalized) || '';
-}
-const SPECIAL_DELIVERY_FEES = Object.freeze(window.CASA_NEIGHBORHOOD_REFERENCES?.specialFees || {'Morada do Sol':10,'Condomínio Parque da Serra':12,'Recanto das Acácias':12,'Anchieta':12,'Residencial Águas Quentes':15});
-function paidNeighborhood(value) {
-  const normalized=normalizeNeighborhood(value);
-  const aliases={jardimmoradadosol:'Morada do Sol',jdmoradadosol:'Morada do Sol',residencialmoradadosol:'Morada do Sol',lotmoradadosol:'Morada do Sol',loteamentomoradadosol:'Morada do Sol'};
-  const knownAliases={...aliases,parquedaserra:'Condomínio Parque da Serra',residencialparquedaserra:'Condomínio Parque da Serra',loteamentorecantodasacacias:'Recanto das Acácias',aguasquentes:'Residencial Águas Quentes',resaguasquentes:'Residencial Águas Quentes'};
-  return knownAliases[normalized] || Object.keys(SPECIAL_DELIVERY_FEES).find(name=>normalizeNeighborhood(name)===normalized) || '';
+  const aliases = {mangueiras:"Jardim das Mangueiras",jardimmangueiras:"Jardim das Mangueiras",amazonia:"Jardim Amazônia (BNH)",jardimamazonia:"Jardim Amazônia (BNH)",jardimamazoniai:"Jardim Amazonia l",jardimamazoniaii:"Jardim Amazonia ll",amazoniai:"Jardim Amazonia l",amazoniaii:"Jardim Amazonia ll",dermat:"Dermat (Mª Lucia)",marialucia:"Dermat (Mª Lucia)",jardimmarialucia:"Dermat (Mª Lucia)",coopema:"Cristino Cortes",jardimcristinocortes:"Cristino Cortes",cristianocortes:"Cristino Cortes",setorcristinocortes:"Cristino Cortes",residencialtambury:"Residencial Tamburi",tambury:"Residencial Tamburi",jardimourofino:"Ouro Fino",saopaulo:"Zeca Ribeiro",jardimsaopaulo:"Zeca Ribeiro",loteamentozecaribeiro:"Zeca Ribeiro",zecaribeiro:"Zeca Ribeiro",jardimsenamarques:'Sena Marques',jardimpiracema:'Piracema',jardimpalmares:'Palmares',vilasaojose:'São José',jardimnovabarranorte:'Nova Barra',jardimnovabarrasul:'Nova Barra',novabarranorte:'Nova Barra',novabarrasul:'Nova Barra',jardimmoradadosol:'Morada do Sol',jdmoradadosol:'Morada do Sol',residencialmoradadosol:'Morada do Sol',lotmoradadosol:'Morada do Sol',loteamentomoradadosol:'Morada do Sol',parquedaserra:'Condomínio Parque da Serra',residencialparquedaserra:'Condomínio Parque da Serra',loteamentorecantodasacacias:'Recanto das Acácias',aguasquentes:'Residencial Águas Quentes',resaguasquentes:'Residencial Águas Quentes'};
+  return aliases[normalized] || Object.keys(BARRA_NEIGHBORHOOD_FEES).find(name=>normalizeNeighborhood(name)===normalized) || "";
 }
 function neighborhoodFee(value) {
-  if(!value)return null;
-  const paid=paidNeighborhood(value);
-  return paid ? SPECIAL_DELIVERY_FEES[paid] : matchNeighborhood(value) ? 0 : 6;
+  if (!String(value || "").trim()) return null;
+  return BARRA_NEIGHBORHOOD_FEES[matchNeighborhood(value)] ?? BARRA_DEFAULT_FEE;
 }
 const DELIVERY_CITIES = ['Barra do Garças','Pontal do Araguaia','Aragarças'];
 function suggestCity(value) {
@@ -47,7 +137,7 @@ function syncOtherAddress() {
 function selectedNeighborhood() { const value=document.getElementById('deliveryNeighborhood').value; return value==='other' ? document.getElementById('otherNeighborhood').value.trim() : value; }
 function suggestNeighborhood(value) {
   const select=document.getElementById('deliveryNeighborhood');
-  const match=matchNeighborhood(value) || paidNeighborhood(value);
+  const match=matchNeighborhood(value);
   select.value=match || (value ? 'other' : '');
   document.getElementById('otherNeighborhood').value=match ? '' : value;
   updateNeighborhood();
@@ -65,7 +155,7 @@ function updateNeighborhood() {
   renderCartBar();
   updateConfirmState();
 }
-function buildNeighborhoodOptions() { document.getElementById('deliveryNeighborhood').innerHTML='<option value="">Selecione o bairro</option>'+[...FREE_DELIVERY_NEIGHBORHOODS,...Object.keys(SPECIAL_DELIVERY_FEES)].map(name=>`<option value="${name}">${name}</option>`).join('')+'<option value="other">Outro bairro</option>'; }
+function buildNeighborhoodOptions() { document.getElementById('deliveryNeighborhood').innerHTML='<option value="">Selecione o bairro</option>'+Object.keys(BARRA_NEIGHBORHOOD_FEES).map(name=>`<option value="${name}">${name}</option>`).join('')+'<option value="other">Outro bairro</option>'; }
 // O link enviado pela automação identifica o próprio remetente, sem digitação.
 const customerPhone = /(?:^|[?&])contato=(\d{10,15})(?:&|$)/.exec(window.location?.search || '')?.[1] || '';
 function customerContactText(phone) {
@@ -582,6 +672,12 @@ function priorityNeighborhood(location, city) {
   const areas = window.CASA_NEIGHBORHOOD_REFERENCES?.priorityAreas || [];
   if (city !== 'Barra do Garças' || !Number.isFinite(location.latitude) || !Number.isFinite(location.longitude)) return null;
   const x=location.longitude,y=location.latitude;
+  // Correções pontuais provisórias: não expandir para o bairro inteiro.
+  for (const point of window.CASA_NEIGHBORHOOD_REFERENCES?.localCorrections || []) {
+    if (point.city !== city) continue;
+    const dy=(point.latitude-y)*111320, dx=(point.longitude-x)*111320*Math.cos(y*Math.PI/180);
+    if (Math.hypot(dx,dy)<=point.radiusMeters) return {name:point.name,distanceMeters:Math.hypot(dx,dy),source:'referência da loja'};
+  }
   for (const area of areas) {
     if (area.city !== city || !Array.isArray(area.polygon) || area.polygon.length<3) continue;
     let inside=false;
@@ -712,7 +808,7 @@ async function fillLocationAddress(location, requestId) {
       status.textContent = 'Não foi possível identificar a região de entrega. Toque em “Tentar novamente” para consultar a localização de novo.';
       setDeliveryFeeStatus('Região não identificada. A taxa ainda não foi calculada.');
     } else {
-      status.textContent = address.neighborhoodSource === 'mapa cadastral' ? 'Bairro preenchido automaticamente por referência próxima do mapa cadastral (aproximado). Confira o ponto de entrega.' : address.neighborhoodApproximate ? 'Endereço preenchido automaticamente; bairro identificado pela região próxima. Confira o ponto no mapa.' : 'Endereço e taxa preenchidos automaticamente. Confira o ponto no mapa.';
+      status.textContent = address.neighborhoodSource === 'referência da loja' ? 'Bairro identificado por referência local aproximada. Confira o ponto e o endereço.' : address.neighborhoodSource === 'mapa cadastral' ? 'Bairro preenchido automaticamente por referência próxima do mapa cadastral (aproximado). Confira o ponto de entrega.' : address.neighborhoodApproximate ? 'Endereço preenchido automaticamente; bairro identificado pela região próxima. Confira o ponto no mapa.' : 'Endereço e taxa preenchidos automaticamente. Confira o ponto no mapa.';
     }
     document.getElementById('locationRetry').hidden = false;
     updateConfirmState();

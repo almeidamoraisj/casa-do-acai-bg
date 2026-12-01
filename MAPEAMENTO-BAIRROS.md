@@ -11,3 +11,12 @@ Alinhamento preliminar: 150 rótulos de ruas para ajuste e 38 separados para com
 Não foram extraídos polígonos oficiais: a conversão do DWG falhou. Perto de divisas, a aproximação pode escolher outro bairro e alterar a taxa. Use revisao-bairros.html para conferir as referências e teste endereços conhecidos. Não há garantia de cobertura ou identificação correta em toda a cidade.
 
 Atualize index.html, script.js, bairros-referencia.js e assets/entrega. Os arquivos de diagnóstico não são necessários para a automação Windows.
+
+## Revisão 01 — 30/11/2026
+Correção experimental de Nova Barra no ponto -15.8800813, -52.3047823, raio de 30 m, sujeita à confirmação da loja. Não altera limites de Tamburi nem demais taxas. A página de revisão original mostra apenas referências de proximidade, não esta correção.
+
+## Revisão 05 parcial
+- Zeca Ribeiro cadastrado com taxa zero; São Paulo e Loteamento Zeca Ribeiro são aliases.
+- Coopema e Zeca Ribeiro ainda sem perímetro confirmado.
+- Os 16 contornos adicionais recebidos ainda não foram incorporados; preservados os 14 existentes.
+- Não publicar como revisão final sem validar os limites.
