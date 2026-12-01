@@ -18,7 +18,7 @@ const BARRA_NEIGHBORHOOD_FEES = Object.freeze({
   "Dermat (Mª Lucia)": 6,
   "Domingos Mariano": 0,
   "IFMT": 0,
-  "Jardim Amazônia (BNH)": 6,
+  "BNH": 6,
   "Jardim Amazonia l": 6,
   "Jardim Amazonia ll": 6,
   "Jardim araguaia": 0,
@@ -101,7 +101,7 @@ const BARRA_DEFAULT_FEE = 0; // Bairro ainda não cadastrado, somente em Barra d
 function normalizeNeighborhood(value) { return String(value || '').replace(/^bairro\s+/i,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''); }
 function matchNeighborhood(value) {
   const normalized = normalizeNeighborhood(value);
-  const aliases = {mangueiras:"Jardim das Mangueiras",jardimmangueiras:"Jardim das Mangueiras",amazonia:"Jardim Amazônia (BNH)",jardimamazonia:"Jardim Amazônia (BNH)",jardimamazoniai:"Jardim Amazonia l",jardimamazoniaii:"Jardim Amazonia ll",amazoniai:"Jardim Amazonia l",amazoniaii:"Jardim Amazonia ll",dermat:"Dermat (Mª Lucia)",marialucia:"Dermat (Mª Lucia)",jardimmarialucia:"Dermat (Mª Lucia)",coopema:"Cristino Cortes",jardimcristinocortes:"Cristino Cortes",cristianocortes:"Cristino Cortes",setorcristinocortes:"Cristino Cortes",residencialtambury:"Residencial Tamburi",tambury:"Residencial Tamburi",jardimourofino:"Ouro Fino",saopaulo:"Zeca Ribeiro",jardimsaopaulo:"Zeca Ribeiro",loteamentozecaribeiro:"Zeca Ribeiro",zecaribeiro:"Zeca Ribeiro",jardimsenamarques:'Sena Marques',jardimpiracema:'Piracema',jardimpalmares:'Palmares',vilasaojose:'São José',jardimnovabarranorte:'Nova Barra',jardimnovabarrasul:'Nova Barra',novabarranorte:'Nova Barra',novabarrasul:'Nova Barra',jardimmoradadosol:'Morada do Sol',jdmoradadosol:'Morada do Sol',residencialmoradadosol:'Morada do Sol',lotmoradadosol:'Morada do Sol',loteamentomoradadosol:'Morada do Sol',parquedaserra:'Condomínio Parque da Serra',residencialparquedaserra:'Condomínio Parque da Serra',loteamentorecantodasacacias:'Recanto das Acácias',aguasquentes:'Residencial Águas Quentes',resaguasquentes:'Residencial Águas Quentes'};
+  const aliases = {mangueiras:"Jardim das Mangueiras",jardimmangueiras:"Jardim das Mangueiras",bnh:"BNH",jardimamazoniabnh:"BNH",amazonia:"BNH",jardimamazonia:"BNH",jardimamazoniai:"Jardim Amazonia l",jardimamazoniaii:"Jardim Amazonia ll",amazoniai:"Jardim Amazonia l",amazoniaii:"Jardim Amazonia ll",dermat:"Dermat (Mª Lucia)",marialucia:"Dermat (Mª Lucia)",jardimmarialucia:"Dermat (Mª Lucia)",coopema:"Cristino Cortes",jardimcristinocortes:"Cristino Cortes",cristianocortes:"Cristino Cortes",setorcristinocortes:"Cristino Cortes",residencialtambury:"Residencial Tamburi",tambury:"Residencial Tamburi",jardimourofino:"Ouro Fino",saopaulo:"Zeca Ribeiro",jardimsaopaulo:"Zeca Ribeiro",loteamentozecaribeiro:"Zeca Ribeiro",zecaribeiro:"Zeca Ribeiro",jardimsenamarques:'Sena Marques',jardimpiracema:'Piracema',jardimpalmares:'Palmares',vilasaojose:'São José',jardimnovabarranorte:'Nova Barra',jardimnovabarrasul:'Nova Barra',novabarranorte:'Nova Barra',novabarrasul:'Nova Barra',jardimmoradadosol:'Morada do Sol',jdmoradadosol:'Morada do Sol',residencialmoradadosol:'Morada do Sol',lotmoradadosol:'Morada do Sol',loteamentomoradadosol:'Morada do Sol',parquedaserra:'Condomínio Parque da Serra',residencialparquedaserra:'Condomínio Parque da Serra',loteamentorecantodasacacias:'Recanto das Acácias',aguasquentes:'Residencial Águas Quentes',resaguasquentes:'Residencial Águas Quentes'};
   return aliases[normalized] || Object.keys(BARRA_NEIGHBORHOOD_FEES).find(name=>normalizeNeighborhood(name)===normalized) || "";
 }
 function neighborhoodFee(value) {

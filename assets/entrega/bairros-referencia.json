@@ -546,10 +546,10 @@
       ]
     },
     {
-      "name": "Jardim Amazônia (BNH)",
+      "name": "BNH",
       "latitude": -15.8777905,
       "longitude": -52.2402919,
-      "mapLabel": "Jardim Amazônia (BNH)",
+      "mapLabel": "BNH",
       "pdfPoint": [
         866.13,
         1867.55
@@ -3172,7 +3172,7 @@
   ],
   "specialFees": {
     "Jardim das Mangueiras": 6,
-    "Jardim Amazônia (BNH)": 6,
+    "BNH": 6,
     "Jardim Amazonia l": 6,
     "Jardim Amazonia ll": 6,
     "Dermat (Mª Lucia)": 6,
