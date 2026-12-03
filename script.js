@@ -156,12 +156,6 @@ function updateNeighborhood() {
   updateConfirmState();
 }
 function buildNeighborhoodOptions() { document.getElementById('deliveryNeighborhood').innerHTML='<option value="">Selecione o bairro</option>'+Object.keys(BARRA_NEIGHBORHOOD_FEES).map(name=>`<option value="${name}">${name}</option>`).join('')+'<option value="other">Outro bairro</option>'; }
-// O link enviado pela automação identifica o próprio remetente, sem digitação.
-const customerPhone = /(?:^|[?&])contato=(\d{10,15})(?:&|$)/.exec(window.location?.search || '')?.[1] || '';
-function customerContactText(phone) {
-  const match=phone.match(/^55(\d{2})(\d{4,5})(\d{4})$/);
-  return match ? `(${match[1]}) ${match[2]}-${match[3]}` : '+'+phone;
-}
 const WHATSAPP_PHONE = "5566992600308"; // (66) 99260-0308 — troque se precisar
 
 // ---- Catálogo ----
@@ -793,12 +787,19 @@ async function fillLocationAddress(location, requestId) {
     }
     if (requestId !== locationRequestId || deliveryMode !== 'current') return;
     deliveryAddressParts = {...address};
-    if (field.value === initialValue) {
+    const filledAutomatically = field.value === initialValue;
+    if (filledAutomatically) {
       field.value = [address.street || 'Localização no mapa', address.neighborhood, address.city].filter(Boolean).join(' - ');
       document.getElementById('locationVerified').checked = false;
     }
     suggestCity(address.city);
     suggestNeighborhood(address.neighborhood);
+    if (filledAutomatically && document.getElementById('cartDrawer').classList.contains('open')) {
+      document.getElementById('locationReview').scrollIntoView({
+        block: 'center',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      });
+    }
     if (isRouteCity(address.city)) await refreshDeliveryRoute(true);
     if (requestId !== locationRequestId || deliveryMode !== 'current') return;
     if (isRouteCity(address.city)) {
@@ -907,6 +908,82 @@ function selectDelivery(mode) {
   locationTimer = setTimeout(finishCapture, 30000);
 }
 
+// ---- Telefone e dados salvos do cliente ----
+const contactStorageKey = 'casa-do-acai-bg.customer-contact';
+const contactName = document.getElementById('custName');
+const contactPhone = document.getElementById('custPhone');
+const contactActions = document.getElementById('contactActions');
+const saveContact = document.getElementById('saveContact');
+const forgetContact = document.getElementById('forgetContact');
+const contactStatus = document.getElementById('contactStatus');
+const contactHelp = document.getElementById('contactHelp');
+
+function normalizedCustomerPhone(value) {
+  const phone = value.trim();
+  if (!/^\+?[\d\s().-]+$/.test(phone)) return '';
+  const digits = phone.replace(/\D/g, '');
+  if (phone.startsWith('+')) {
+    return /^[1-9]\d{9,14}$/.test(digits) ? customerContactText(digits) : '';
+  }
+  if (/^\d{10,11}$/.test(digits)) return customerContactText('55' + digits);
+  return /^55\d{10,11}$/.test(digits) ? customerContactText(digits) : '';
+}
+
+function customerContactText(phone) {
+  const match = phone.match(/^55(\d{2})(\d{4,5})(\d{4})$/);
+  return match ? `(${match[1]}) ${match[2]}-${match[3]}` : '+' + phone;
+}
+
+function saveCustomerContact() {
+  const name = contactName.value.trim();
+  const phone = normalizedCustomerPhone(contactPhone.value);
+  if (!name || !phone) return;
+  try {
+    localStorage.setItem(contactStorageKey, JSON.stringify({ name, phone }));
+    contactActions.hidden = false;
+    contactStatus.textContent = 'Nome e telefone salvos neste navegador.';
+  } catch {
+    contactStatus.textContent = 'Não foi possível salvar seus dados neste navegador.';
+  }
+}
+
+function forgetCustomerContact() {
+  try {
+    localStorage.removeItem(contactStorageKey);
+  } catch {
+    contactStatus.textContent = 'Não foi possível excluir os dados salvos.';
+    return;
+  }
+  contactActions.hidden = true;
+  contactName.value = '';
+  contactPhone.value = '';
+  contactPhone.focus();
+  contactStatus.textContent = 'Dados salvos excluídos.';
+  updateConfirmState();
+}
+
+function initializeCustomerContact() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(contactStorageKey));
+    if (typeof saved?.name === 'string' && saved.name.trim() &&
+        typeof saved.phone === 'string' && normalizedCustomerPhone(saved.phone)) {
+      contactName.value = saved.name;
+      contactPhone.value = saved.phone;
+      contactActions.hidden = false;
+    }
+  } catch {
+    // O checkout também funciona quando o armazenamento está indisponível.
+  }
+  contactPhone.addEventListener('input', updateConfirmState);
+  contactPhone.addEventListener('blur', () => {
+    const phone = normalizedCustomerPhone(contactPhone.value);
+    if (phone) contactPhone.value = phone;
+    updateConfirmState();
+  });
+  saveContact.addEventListener('click', saveCustomerContact);
+  forgetContact.addEventListener('click', forgetCustomerContact);
+}
+
 // ---- Habilita/desabilita o botão de confirmar ----
 function cashChange() {
   if (document.getElementById('custPayment').value !== 'Dinheiro') return {valid:true,needed:false};
@@ -922,16 +999,20 @@ function cashChange() {
 }
 function updateConfirmState() {
   const hasItems = cartCount() > 0;
-  const name = document.getElementById('custName').value.trim();
+  const name = contactName.value.trim();
+  const phone = normalizedCustomerPhone(contactPhone.value);
+  saveContact.disabled = !name || !phone;
+  contactHelp.textContent = contactPhone.value.trim() && !phone
+    ? 'Digite um telefone válido. Ex.: (66) 99999-0000.'
+    : '';
   const payment = document.getElementById('custPayment').value;
   const change = cashChange();
   document.getElementById('cashChangePanel').hidden = payment !== 'Dinheiro';
   document.getElementById('cashChangeError').textContent = change.valid ? '' : change.error;
 
   document.getElementById('cartTotal').textContent = fmtBRL(orderTotal());
-  document.getElementById('cartProductsTotal').textContent = fmtBRL(cartTotal());
   document.getElementById('cartDeliveryFee').textContent = deliveryFee()===null ? (isRouteCity(document.getElementById('deliveryCity').value) && deliveryRoute.status==='pending' ? 'Calculando…' : 'Selecione o local') : deliveryFee()===0 ? 'GRÁTIS' : fmtBRL(deliveryFee());
-  document.getElementById('cartConfirmBtn').disabled = !(hasItems && name && payment && deliveryReady() && deliveryFee() !== null && change.valid);
+  document.getElementById('cartConfirmBtn').disabled = !(hasItems && name && phone && payment && deliveryReady() && deliveryFee() !== null && change.valid);
 }
 
 // ---- Barra flutuante ----
@@ -966,13 +1047,14 @@ let lastOrderSnapshot = null;
 let lastOrderCode = null;
 function confirmOrder() {
   if (!cart.length) return;
-  const name = document.getElementById('custName').value.trim();
+  const name = contactName.value.trim();
+  const phone = normalizedCustomerPhone(contactPhone.value);
   const payment = document.getElementById('custPayment').value;
   const note = document.getElementById('custNote').value.trim();
   const change = cashChange();
-  if (!name || !payment || !deliveryReady() || deliveryFee() === null || !change.valid) return;
-  let msg = `Cliente: ${name}\n`;
-  if(customerPhone) msg += `Contato: ${customerContactText(customerPhone)}\n`;
+  if (!name || !phone || !payment || !deliveryReady() || deliveryFee() === null || !change.valid) return;
+  saveCustomerContact();
+  let msg = `Cliente: ${name}\nContato: ${phone}\n`;
   msg += '\n*PRODUTOS*\n';
   cart.forEach(item => {
     const label = item.category === 'Marmitas' ? item.label.replace(' (750ml)', '') : item.label;
@@ -1019,6 +1101,7 @@ document.addEventListener('keydown', e => {
 });
 
 // ---- Inicialização ----
+initializeCustomerContact();
 buildNeighborhoodOptions();
 buildMarmitas();
 buildCopos();

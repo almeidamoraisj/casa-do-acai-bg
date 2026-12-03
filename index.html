@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261102-local">
+<link rel="stylesheet" href="style.css?v=revisao08-3">
 </head>
 <body>
 
@@ -129,7 +129,7 @@
       <div class="cart-empty">Seu carrinho está vazio.<br>Escolhe um açaí no cardápio 🍇</div>
     </div>
 
-    <form class="cart-form" onsubmit="return false;">
+    <form class="cart-form" autocomplete="off" onsubmit="return false;">
       <label>Nome
         <input type="text" id="custName" placeholder="Seu nome completo" oninput="updateConfirmState()">
       </label>
@@ -166,7 +166,7 @@
             <input id="currentAddress" type="text" placeholder="Nome da rua - Bairro - Cidade" oninput="syncCurrentAddress()">
           </label>
           <p id="addressStatus" class="delivery-help" role="status" aria-live="polite"></p>
-          <label class="location-check"><input id="locationVerified" type="checkbox" onchange="updateConfirmState()"> Conferi o ponto no mapa e o endereço de entrega.</label>
+          <label class="location-check" id="locationReview"><input id="locationVerified" type="checkbox" onchange="updateConfirmState()"> Conferi o ponto no mapa e o endereço de entrega.</label>
           <p class="delivery-help">Confira se esta é a localização da entrega. Para entregar em outro endereço, escolha “Enviar para outro local”.</p>
         </div>
         <div id="addressPanel" hidden>
@@ -221,14 +221,22 @@
   </div>
 
   <div class="cart-foot">
-    <div class="delivery-summary"><span>Produtos</span><b id="cartProductsTotal">R$ 0,00</b></div>
     <div class="delivery-summary"><span>Entrega</span><b id="cartDeliveryFee">Selecione o local</b></div>
     <div class="cart-total-row">
       <span>Total</span>
       <b id="cartTotal">R$ 0</b>
     </div>
+    <div class="cart-form cart-contact" role="group" aria-labelledby="contactLabel">
+      <label for="custPhone" id="contactLabel">Telefone com DDD</label>
+      <input type="tel" id="custPhone" inputmode="tel" autocomplete="off" placeholder="(00) 00000-0000" aria-describedby="contactHelp" required>
+      <p id="contactHelp" aria-live="polite"></p>
+      <div class="contact-actions" id="contactActions" hidden>
+        <button type="button" id="saveContact" disabled>Atualizar dados salvos</button>
+        <button type="button" id="forgetContact">Excluir dados salvos</button>
+      </div>
+      <p id="contactStatus" role="status"></p>
+    </div>
     <button class="cart-confirm" id="cartConfirmBtn" onclick="confirmOrder()" disabled>Confirmar pedido no WhatsApp</button>
-    <div class="cart-hint">Preencha nome, pagamento e local de entrega para liberar o envio.</div>
   </div>
 </aside>
 
@@ -237,6 +245,6 @@
 <script src="internal-routing.js?v=20261102-local"></script>
 <script src="delivery-map.js?v=20261102-local"></script>
 <script src="delivery-routes.js?v=20261102-local"></script>
-<script src="script.js?v=20261201-revisao07"></script>
+<script src="script.js?v=revisao08-3"></script>
 </body>
 </html>
