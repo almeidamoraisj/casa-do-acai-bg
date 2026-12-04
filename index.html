@@ -8,6 +8,50 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=revisao08-3">
+<style>
+#collectionClosed[hidden]{display:none!important}
+#collectionClosed{position:fixed;inset:0;z-index:2147483647;overflow:auto;background:#190b26;color:#fff;font-family:Nunito,sans-serif;text-align:center;display:grid;place-items:center;padding:24px;box-sizing:border-box}
+#collectionClosed .collection-content{width:min(100%,420px);margin:auto}
+#collectionClosed img{width:min(65vw,220px);height:auto;display:block;margin:0 auto 20px}
+#collectionClosed h1{font-family:'Baloo 2',sans-serif;font-size:clamp(25px,6vw,34px);line-height:1.2;color:#fff;margin:0 0 16px}
+#collectionClosed p{color:#e1cde9;margin:12px 0;line-height:1.5}
+#collectionClosed .collection-hours{background:#321842;border-radius:18px;padding:20px;margin:24px 0}
+#collectionClosed strong{display:block;color:#ffda32;font-size:30px}
+</style>
+<script>
+(function(){
+  const formatter = new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  function isOpen(date = new Date()){
+    const parts = Object.fromEntries(formatter.formatToParts(date).map(p=>[p.type,p.value]));
+    const minutes = Number(parts.hour)*60+Number(parts.minute);
+    return parts.weekday !== 'Tue' && minutes >= 820 && minutes < 1360;
+  }
+  window.isCollectionOpen = isOpen;
+  function refresh(){
+    const screen = document.getElementById('collectionClosed');
+    if(!screen) return;
+    const closed = !isOpen();
+    if(screen.hidden === !closed) return;
+    screen.hidden = !closed;
+    for(const el of document.body.children){
+      if(el !== screen && !['SCRIPT','STYLE'].includes(el.tagName)) el.inert = closed;
+    }
+    if(closed) screen.focus({preventScroll:true});
+  }
+  window.refreshCollectionHours = refresh;
+  document.addEventListener('DOMContentLoaded',()=>{
+    refresh();
+    setInterval(refresh,1000);
+    document.addEventListener('visibilitychange',refresh);
+    window.addEventListener('focus',refresh);
+  });
+  document.addEventListener('click',event=>{
+    if(!isOpen() && !event.target.closest('#collectionClosed')){
+      event.preventDefault();event.stopImmediatePropagation();refresh();
+    }
+  },true);
+})();
+</script>
 </head>
 <body>
 
@@ -246,5 +290,31 @@
 <script src="delivery-map.js?v=20261102-local"></script>
 <script src="delivery-routes.js?v=20261102-local"></script>
 <script src="script.js?v=revisao08-3"></script>
+<section id="collectionClosed" role="dialog" aria-modal="true" aria-labelledby="collectionTitle" tabindex="-1" hidden>
+  <div class="collection-content">
+    <img src="assets/marca/logo-casa-acai.webp" alt="Casa do Açaí BG" width="640" height="640">
+    <h1 id="collectionTitle">Coleta de pedidos indisponível</h1>
+    <p>Desculpe, neste horário não estamos coletando pedidos.</p>
+    <div class="collection-hours">
+      <p>Horário de coleta de pedidos</p>
+      <strong>13h40 às 22h40</strong>
+      <p>Todos os dias, exceto às terças-feiras.</p>
+    </div>
+    <p>Agradecemos a compreensão e esperamos seu pedido! 💜</p>
+  </div>
+</section>
+<script>refreshCollectionHours();</script>
+<script>
+(function(){
+  const originalConfirmOrder = window.confirmOrder;
+  if(typeof originalConfirmOrder === 'function'){
+    window.confirmOrder = function(){
+      if(!window.isCollectionOpen()){window.refreshCollectionHours();return;}
+      return originalConfirmOrder.apply(this,arguments);
+    };
+  }
+  window.refreshCollectionHours();
+})();
+</script>
 </body>
 </html>
