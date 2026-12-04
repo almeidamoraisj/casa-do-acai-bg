@@ -1093,6 +1093,7 @@ function confirmOrder() {
   }
   msg = `*Casa do Açaí BG*\nPedido: ${lastOrderCode}\n\n` + msg;
   const url = `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(msg)}`;
+  repeatSave(lastOrderCode);
   window.open(url, '_blank');
 }
 
@@ -1114,3 +1115,62 @@ function deliveryAddressForMessage(value) {
   if (document.getElementById('deliveryCity').value === 'Barra do Garças' && normalizeNeighborhood(parts.at(-1) || '') === normalizeNeighborhood('Barra do Garças')) parts.pop();
   return parts.join(' - ');
 }
+
+
+ // ---- Peça novamente: somente produtos, neste navegador ----
+const repeatKey = 'casa-acai-order-history-v1';
+function repeatRead(){
+  try { const v=JSON.parse(localStorage.getItem(repeatKey)||'[]'); return Array.isArray(v)?v.filter(o=>o&&Array.isArray(o.items)&&typeof o.code==='string').slice(0,5):[]; } catch(e){return [];}
+}
+function repeatResolve(saved){
+  if(!saved || !Number.isSafeInteger(saved.qty)||saved.qty<1||!Array.isArray(saved.extras)||!Array.isArray(saved.removed))return null;
+  const i=ITEMS.findIndex(p=>p.label===saved.label&&p.category===saved.category);
+  if(i<0)return null;
+  const p=ITEMS[i], names=[...new Set(saved.extras)], extras=ADICIONAIS.filter(a=>names.includes(a.name)).map(a=>({...a,qty:1}));
+  const removed=p.ingredients.filter(n=>saved.removed.includes(n));
+  if(extras.length!==names.length||removed.length!==new Set(saved.removed).size)return null;
+  return {...p,key:JSON.stringify([i,extras,removed]),extras,removed,basePrice:p.price,price:p.price+extras.reduce((sum,a)=>sum+a.price,0),qty:saved.qty};
+}
+function repeatSave(code){
+  try{
+    const items=cart.map(p=>({label:p.label,category:p.category,qty:p.qty,extras:p.extras.map(a=>a.name),removed:[...p.removed]}));
+    const history=repeatRead().filter(o=>o.code!==code);
+    localStorage.setItem(repeatKey,JSON.stringify([{code,date:new Date().toISOString(),items},...history].slice(0,5)));
+    repeatRender();
+  }catch(e){}
+}
+function repeatRender(){
+  let section=document.getElementById('repeatOrders');
+  if(!section){
+    section=document.createElement('section');section.id='repeatOrders';section.className='menu-section';section.hidden=true;
+    document.getElementById('marmitas').before(section);
+    const style=document.createElement('style');style.textContent='#repeatOrders[hidden]{display:none!important}#repeatOrders .repeat-card{border:1px solid #8054a0;border-radius:16px;padding:16px;margin:12px 0}#repeatOrders .repeat-item{display:flex;gap:12px;align-items:center;margin:12px 0}#repeatOrders .repeat-item img{width:76px;height:76px;object-fit:cover;border-radius:10px}#repeatOrders .repeat-item p{margin:3px 0;font-size:.9rem}#repeatOrders .repeat-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}#repeatOrders button{cursor:pointer}#repeatOrders .repeat-remove{background:transparent;color:inherit;border:1px solid currentColor;border-radius:10px;padding:8px 12px}#repeatOrders .repeat-total{font-weight:800}';document.head.append(style);
+  }
+  const history=repeatRead(), expanded=!!section.querySelector('details[open]');
+  section.replaceChildren();section.hidden=!history.length;if(!history.length)return;
+  const make=(tag,txt,cls)=>{const el=document.createElement(tag);if(txt)el.textContent=txt;if(cls)el.className=cls;return el;};
+  const wrap=make('div','','wrap');section.append(wrap);
+  wrap.append(make('h2','Peça novamente'),make('p','Que tal repetir seu último pedido?'));
+  function card(order,index){
+    const box=make('div','','repeat-card');box.append(make('p',index===0?'Seu último pedido':'Pedido anterior'));
+    const date=new Date(order.date);if(!isNaN(date))box.append(make('small',date.toLocaleDateString('pt-BR')));
+    const resolved=order.items.map(repeatResolve), valid=resolved.length>0&&resolved.every(Boolean);
+    order.items.forEach((saved,j)=>{
+      if(!saved)return;
+      const p=resolved[j], row=make('div','','repeat-item'), info=make('div');
+      if(p){const product=[...MARMITAS,...COPOS,CASA].find(x=>p.label.replace(/ \(\d+ml\)$/,'')===x.name);if(product?.image){const img=make('img');img.src=product.image;img.alt='';img.loading='lazy';row.append(img);}}
+      info.append(make('b',String(saved.qty)+'x '+String(saved.label)));
+      if(p){p.removed.forEach(n=>info.append(make('p','Sem '+n)));p.extras.forEach(a=>info.append(make('p','+ '+a.name)));}else info.append(make('p','Produto ou personalização indisponível.'));
+      row.append(info);box.append(row);
+    });
+    if(valid)box.append(make('p',fmtBRL(resolved.reduce((sum,p)=>sum+p.price*p.qty,0))+' · sem entrega','repeat-total'));
+    const actions=make('div','','repeat-actions'), again=make('button','Pedir novamente','btn-primary');again.type='button';again.disabled=!valid;
+    again.onclick=()=>{if(window.isCollectionOpen&&!window.isCollectionOpen()){window.refreshCollectionHours();return;}const items=order.items.map(repeatResolve);if(!items.length||!items.every(Boolean))return;items.forEach(p=>{const existing=cart.find(x=>x.key===p.key);if(existing)existing.qty+=p.qty;else cart.push({...p,id:nextCartId++});});renderAll();openCart();};
+    const remove=make('button','Excluir pedido','repeat-remove');remove.type='button';remove.onclick=()=>{if(!window.confirm('Excluir este pedido salvo?'))return;try{localStorage.setItem(repeatKey,JSON.stringify(repeatRead().filter(o=>o.code!==order.code)));repeatRender();}catch(e){window.alert('Não foi possível excluir o pedido.');}};
+    actions.append(again,remove);box.append(actions);return box;
+  }
+  wrap.append(card(history[0],0));
+  if(history.length>1){const details=make('details');details.open=expanded;details.append(make('summary','Ver histórico ('+history.length+' pedidos)'));history.slice(1).forEach((o,i)=>details.append(card(o,i+1)));wrap.append(details);}
+  const clear=make('button','Excluir histórico','repeat-remove');clear.type='button';clear.onclick=()=>{if(!window.confirm('Excluir todos os pedidos salvos neste navegador?'))return;try{localStorage.removeItem(repeatKey);repeatRender();}catch(e){window.alert('Não foi possível excluir o histórico.');}};wrap.append(clear);
+}
+repeatRender();
