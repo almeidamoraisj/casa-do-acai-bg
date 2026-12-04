@@ -1164,7 +1164,7 @@ function repeatRender(){
     });
     if(valid)box.append(make('p',fmtBRL(resolved.reduce((sum,p)=>sum+p.price*p.qty,0))+' · sem entrega','repeat-total'));
     const actions=make('div','','repeat-actions'), again=make('button','Pedir novamente','btn-primary');again.type='button';again.disabled=!valid;
-    again.onclick=()=>{if(window.isCollectionOpen&&!window.isCollectionOpen()){window.refreshCollectionHours();return;}const items=order.items.map(repeatResolve);if(!items.length||!items.every(Boolean))return;items.forEach(p=>{const existing=cart.find(x=>x.key===p.key);if(existing)existing.qty+=p.qty;else cart.push({...p,id:nextCartId++});});renderAll();openCart();};
+    again.onclick=()=>{if(window.isCollectionOpen&&!window.isCollectionOpen()){window.refreshCollectionHours();return;}const items=order.items.map(repeatResolve);if(!items.length||!items.every(Boolean))return;items.forEach(p=>{const existing=cart.find(x=>x.key===p.key);if(existing)existing.qty+=p.qty;else cart.push({...p,id:nextCartId++});});renderAll();};
     const remove=make('button','Excluir pedido','repeat-remove');remove.type='button';remove.onclick=()=>{if(!window.confirm('Excluir este pedido salvo?'))return;try{localStorage.removeItem(repeatKey);repeatRender();}catch(e){window.alert('Não foi possível excluir o pedido.');}};
     actions.append(again,remove);box.append(actions);return box;
   }
