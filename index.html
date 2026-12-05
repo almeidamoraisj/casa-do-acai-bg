@@ -24,7 +24,7 @@
   function isOpen(date = new Date()){
     const parts = Object.fromEntries(formatter.formatToParts(date).map(p=>[p.type,p.value]));
     const minutes = Number(parts.hour)*60+Number(parts.minute);
-    return parts.weekday !== 'Tue' && minutes >= 820 && minutes < 1360;
+    return parts.weekday !== 'Tue' && minutes >= 820;
   }
   window.isCollectionOpen = isOpen;
   function refresh(){
@@ -297,7 +297,7 @@
     <p>Desculpe, neste horário não estamos coletando pedidos.</p>
     <div class="collection-hours">
       <p>Horário de coleta de pedidos</p>
-      <strong>13h40 às 22h40</strong>
+      <strong>A partir das 13h40</strong>
       <p>Todos os dias, exceto às terças-feiras.</p>
     </div>
     <p>Agradecemos a compreensão e esperamos seu pedido! 💜</p>
