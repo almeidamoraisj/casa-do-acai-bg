@@ -2,8 +2,8 @@
   'use strict';
   const reference = Object.freeze({name:'Praça do Relógio',lat:-15.8941042,lng:-52.2581299});
   const tiers = Object.freeze({
-    'Pontal do Araguaia': Object.freeze({limitMeters:2100,nearFee:6,farFee:8}),
-    'Aragarças': Object.freeze({limitMeters:3500,nearFee:10,farFee:15})
+    'Pontal do Araguaia': Object.freeze({limitMeters:2100,nearFee:8,farFee:10}),
+    'Aragarças': Object.freeze({limitMeters:3500,nearFee:12,farFee:15})
   });
   function feeForDistance(city, distanceMeters) {
     const tier = tiers[city];
