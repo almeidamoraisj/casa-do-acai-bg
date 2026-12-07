@@ -54,7 +54,7 @@ const BARRA_NEIGHBORHOOD_FEES = Object.freeze({
   "Parque dos Tubarões": 0,
   "Piracema": 0,
   "Recanto Casarão": 0,
-  "Recanto das Acácias": 12,
+  "Recanto das Acácias": 15,
   "Remanescente I": 0,
   "Remanescente II": 0,
   "Remanescente III": 0,
