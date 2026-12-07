@@ -81,7 +81,7 @@ const BARRA_NEIGHBORHOOD_FEES = Object.freeze({
   "SERRA ALTA": 0,
   "Serra Dourada": 0,
   "Setor Cidade Velha": 0,
-  "Setor Industrial": 0,
+  "Setor Industrial": 10,
   "Setor Sul I": 0,
   "Setor Sul II": 0,
   "Setor Sul III": 0,
