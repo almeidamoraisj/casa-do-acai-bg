@@ -18,7 +18,7 @@ const BARRA_NEIGHBORHOOD_FEES = Object.freeze({
   "Dermat (Mª Lucia)": 6,
   "Domingos Mariano": 0,
   "IFMT": 0,
-  "BNH": 6,
+  "BNH": 8,
   "Jardim Amazonia l": 6,
   "Jardim Amazonia ll": 6,
   "Jardim araguaia": 0,
