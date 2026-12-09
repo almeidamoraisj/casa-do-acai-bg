@@ -790,12 +790,11 @@ async function fillLocationAddress(location, requestId) {
     const filledAutomatically = field.value === initialValue;
     if (filledAutomatically) {
       field.value = [address.street || 'Localização no mapa', address.neighborhood, address.city].filter(Boolean).join(' - ');
-      document.getElementById('locationVerified').checked = false;
     }
     suggestCity(address.city);
     suggestNeighborhood(address.neighborhood);
     if (filledAutomatically && document.getElementById('cartDrawer').classList.contains('open')) {
-      document.getElementById('locationReview').scrollIntoView({
+      document.getElementById('currentAddress').scrollIntoView({
         block: 'center',
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
       });
@@ -826,7 +825,7 @@ async function fillLocationAddress(location, requestId) {
 }
 
 function deliveryReady() {
-  return deliveryMode === 'current' ? deliveryLocation !== null && document.getElementById('locationVerified').checked && !!document.getElementById('currentAddress').value.trim() :
+  return deliveryMode === 'current' ? deliveryLocation !== null && !!document.getElementById('currentAddress').value.trim() :
     deliveryMode === 'other' && !!document.getElementById('custAddress').value.trim();
 }
 function selectDelivery(mode) {
@@ -845,7 +844,6 @@ function selectDelivery(mode) {
   if (addressController) addressController.abort();
   document.getElementById('addressStatus').textContent = '';
   deliveryAddressParts = { street: '', neighborhood: '', city: '' };
-  document.getElementById('locationVerified').checked = false;
   deliveryMode = mode;
   deliveryLocation = null;
   document.getElementById('deliveryCurrent').setAttribute('aria-pressed', String(mode === 'current'));
