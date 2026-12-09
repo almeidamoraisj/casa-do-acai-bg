@@ -1009,7 +1009,7 @@ function updateConfirmState() {
   document.getElementById('cashChangeError').textContent = change.valid ? '' : change.error;
 
   document.getElementById('cartTotal').textContent = fmtBRL(orderTotal());
-  document.getElementById('cartDeliveryFee').textContent = deliveryFee()===null ? (isRouteCity(document.getElementById('deliveryCity').value) && deliveryRoute.status==='pending' ? 'Calculando…' : 'A combinar') : deliveryFee()===0 ? 'GRÁTIS' : fmtBRL(deliveryFee());
+  document.getElementById('cartDeliveryFee').textContent = deliveryFee()===null ? (isRouteCity(document.getElementById('deliveryCity').value) && deliveryRoute.status==='pending' ? 'Calculando…' : 'Não calculada') : deliveryFee()===0 ? 'GRÁTIS' : fmtBRL(deliveryFee());
   document.getElementById('cartConfirmBtn').disabled = !(hasItems && name && phone && payment);
 }
 
@@ -1065,10 +1065,10 @@ function confirmOrder() {
     }
   });
   msg += `\nProdutos: ${fmtBRL(cartTotal())}\n`;
-  msg += `Taxa de entrega: ${fee === null ? 'A combinar' : fee === 0 ? 'GRÁTIS' : fmtBRL(fee)}\n`;
-  msg += fee === null ? `*TOTAL: ${fmtBRL(cartTotal())} + entrega a combinar*\n` : `*TOTAL: ${fmtBRL(orderTotal())}*\n`;
+  msg += `Taxa de entrega: ${fee === null ? 'Não calculada' : fee === 0 ? 'GRÁTIS' : fmtBRL(fee)}\n`;
+  msg += fee === null ? `*TOTAL: ${fmtBRL(cartTotal())} + taxa de entrega não calculada*\n` : `*TOTAL: ${fmtBRL(orderTotal())}*\n`;
   msg += `\nForma de pagamento: ${payment}\n`;
-  if (payment === 'Dinheiro') msg += !change.valid ? 'Troco: A combinar\n' : change.needed ? `Troco para: ${fmtBRL(change.amount)}\nTroco: ${fmtBRL(change.change)}\n` : 'Troco: Não precisa\n';
+  if (payment === 'Dinheiro') msg += !change.valid ? 'Troco: Não calculado\n' : change.needed ? `Troco para: ${fmtBRL(change.amount)}\nTroco: ${fmtBRL(change.change)}\n` : 'Troco: Não precisa\n';
   if (note) msg += `Observação: ${note}\n`;
   msg += "\n📍 *LOCAL DE ENTREGA*\n";
   if (deliveryMode === 'current') {
