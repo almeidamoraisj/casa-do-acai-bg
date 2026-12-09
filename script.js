@@ -1009,8 +1009,8 @@ function updateConfirmState() {
   document.getElementById('cashChangeError').textContent = change.valid ? '' : change.error;
 
   document.getElementById('cartTotal').textContent = fmtBRL(orderTotal());
-  document.getElementById('cartDeliveryFee').textContent = deliveryFee()===null ? (isRouteCity(document.getElementById('deliveryCity').value) && deliveryRoute.status==='pending' ? 'Calculando…' : 'Selecione o local') : deliveryFee()===0 ? 'GRÁTIS' : fmtBRL(deliveryFee());
-  document.getElementById('cartConfirmBtn').disabled = !(hasItems && name && phone && payment && deliveryReady() && deliveryFee() !== null && change.valid);
+  document.getElementById('cartDeliveryFee').textContent = deliveryFee()===null ? (isRouteCity(document.getElementById('deliveryCity').value) && deliveryRoute.status==='pending' ? 'Calculando…' : 'A combinar') : deliveryFee()===0 ? 'GRÁTIS' : fmtBRL(deliveryFee());
+  document.getElementById('cartConfirmBtn').disabled = !(hasItems && name && phone && payment);
 }
 
 // ---- Barra flutuante ----
@@ -1050,7 +1050,8 @@ function confirmOrder() {
   const payment = document.getElementById('custPayment').value;
   const note = document.getElementById('custNote').value.trim();
   const change = cashChange();
-  if (!name || !phone || !payment || !deliveryReady() || deliveryFee() === null || !change.valid) return;
+  if (!name || !phone || !payment) return;
+  const fee = deliveryFee();
   saveCustomerContact();
   let msg = `Cliente: ${name}\nContato: ${phone}\n`;
   msg += '\n*PRODUTOS*\n';
@@ -1064,17 +1065,17 @@ function confirmOrder() {
     }
   });
   msg += `\nProdutos: ${fmtBRL(cartTotal())}\n`;
-  msg += `Taxa de entrega: ${deliveryFee()===0 ? 'GRÁTIS' : fmtBRL(deliveryFee())}\n`;
-  msg += `*TOTAL: ${fmtBRL(orderTotal())}*\n`;
+  msg += `Taxa de entrega: ${fee === null ? 'A combinar' : fee === 0 ? 'GRÁTIS' : fmtBRL(fee)}\n`;
+  msg += fee === null ? `*TOTAL: ${fmtBRL(cartTotal())} + entrega a combinar*\n` : `*TOTAL: ${fmtBRL(orderTotal())}*\n`;
   msg += `\nForma de pagamento: ${payment}\n`;
-  if (payment === 'Dinheiro') msg += change.needed ? `Troco para: ${fmtBRL(change.amount)}\nTroco: ${fmtBRL(change.change)}\n` : 'Troco: Não precisa\n';
+  if (payment === 'Dinheiro') msg += !change.valid ? 'Troco: A combinar\n' : change.needed ? `Troco para: ${fmtBRL(change.amount)}\nTroco: ${fmtBRL(change.change)}\n` : 'Troco: Não precisa\n';
   if (note) msg += `Observação: ${note}\n`;
   msg += "\n📍 *LOCAL DE ENTREGA*\n";
   if (deliveryMode === 'current') {
-    msg += `Endereço: ${deliveryAddressForMessage(document.getElementById('currentAddress').value.trim())}\n`;
-    msg += `Localização: https://www.google.com/maps?q=${deliveryLocation.latitude},${deliveryLocation.longitude}`;
+    msg += `Endereço: ${deliveryAddressForMessage(document.getElementById('currentAddress').value.trim()) || 'Não informado'}\n`;
+    msg += deliveryLocation ? `Localização: https://www.google.com/maps?q=${deliveryLocation.latitude},${deliveryLocation.longitude}` : 'Localização: Não informada';
   } else {
-    msg += `Endereço: ${deliveryAddressForMessage(document.getElementById('custAddress').value.trim())}`;
+    msg += `Endereço: ${deliveryAddressForMessage(document.getElementById('custAddress').value.trim()) || 'Não informado'}`;
     const complement = document.getElementById('custComplement').value.trim();
     if (complement) msg += `\nComplemento: ${complement}`;
     if(usesInternalRoutes() && manualDeliveryLocation)msg += `\nLocalização: https://www.google.com/maps?q=${manualDeliveryLocation.latitude},${manualDeliveryLocation.longitude}`;
@@ -1082,7 +1083,7 @@ function confirmOrder() {
 
   if (selectedNeighborhood()) msg += `\nBairro: ${selectedNeighborhood()}`;
   const city = document.getElementById('deliveryCity').value;
-  if (city !== 'Barra do Garças') msg += `\nCidade: ${city}`;
+  if (city !== 'Barra do Garças') msg += `\nCidade: ${city || 'Não informada'}`;
   const snapshot = msg;
   if (snapshot !== lastOrderSnapshot) {
     const random = window.crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
