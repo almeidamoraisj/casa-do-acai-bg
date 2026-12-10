@@ -206,6 +206,12 @@
           <p id="locationStatus" role="status" aria-live="polite"></p>
           <a id="locationMap" target="_blank" rel="noopener noreferrer" hidden>Conferir localização no mapa</a>
           <button type="button" id="locationRetry" onclick="selectDelivery('current')" hidden>Tentar novamente</button>
+          <div id="locationDeniedHelp" hidden>
+            <p class="delivery-help"><strong>Como liberar sua localização:</strong> ela ajuda a calcular a taxa de entrega e facilita a chegada do entregador.</p>
+            <p class="delivery-help">No Android (Chrome), toque no ícone ao lado do endereço do site, abra Permissões e permita a localização. No iPhone (Safari), abra o menu da página, Ajustes do Site e permita a localização. Se necessário, habilite a localização nas configurações do celular.</p>
+            <p class="delivery-help">Depois, toque em “Tentar novamente”. Se preferir, informe seu endereço manualmente.</p>
+            <button type="button" onclick="selectDelivery('other')">Informar endereço manualmente</button>
+          </div>
           <label>Endereço da entrega
             <input id="currentAddress" type="text" placeholder="Nome da rua - Bairro - Cidade" oninput="syncCurrentAddress()">
           </label>
@@ -289,7 +295,7 @@
 <script src="internal-routing.js?v=20261102-local"></script>
 <script src="delivery-map.js?v=20261102-local"></script>
 <script src="delivery-routes.js?v=20261206-taxas"></script>
-<script src="script.js?v=20261210-local-auto"></script>
+<script src="script.js?v=20261210-permissao"></script>
 <section id="collectionClosed" role="dialog" aria-modal="true" aria-labelledby="collectionTitle" tabindex="-1" hidden>
   <div class="collection-content">
     <img src="assets/marca/logo-casa-acai.webp" alt="Casa do Açaí BG" width="640" height="640">
