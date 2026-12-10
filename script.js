@@ -860,6 +860,7 @@ function selectDelivery(mode) {
   document.getElementById('addressPanel').hidden = mode !== 'other';
   document.getElementById('locationMap').hidden = true;
   document.getElementById('locationRetry').hidden = true;
+  document.getElementById('locationDeniedHelp').hidden = true;
   updateConfirmState();
   if (mode === 'other') {
     document.getElementById('custAddress').focus();
@@ -907,7 +908,11 @@ function selectDelivery(mode) {
   }, error => {
     if (requestId !== locationRequestId || deliveryMode !== 'current') return;
     if (error.code === 1) {
-      stopLocationCapture();fail('Acesso negado. Permita localização precisa no navegador ou escolha “Enviar para outro local”.');
+      captureFinished = true;
+      stopLocationCapture();
+      fail('Permissão de localização negada. Veja abaixo como liberar o acesso.');
+      document.getElementById('locationDeniedHelp').hidden = false;
+      setDeliveryFeeStatus('Localização não autorizada. Taxa de entrega não calculada.');
     } else if (best) finishCapture();
     else {stopLocationCapture();fail('Não foi possível obter sua localização. Tente novamente ou escolha “Enviar para outro local”.');}
   }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 });
