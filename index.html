@@ -179,7 +179,7 @@
       </label>
 
       <label>Forma de pagamento
-        <select id="custPayment" onchange="updateConfirmState()">
+        <select id="custPayment" onchange="selectPaymentDelivery()">
           <option value="" selected disabled>Selecione</option>
           <option value="Pix">Pix</option>
           <option value="Dinheiro">Dinheiro</option>
@@ -209,6 +209,7 @@
           <label>Endereço da entrega
             <input id="currentAddress" type="text" placeholder="Nome da rua - Bairro - Cidade" oninput="syncCurrentAddress()">
           </label>
+          <label class="location-check" id="locationReview"><input id="locationVerified" type="checkbox"> Conferi meu local</label>
           <p id="addressStatus" class="delivery-help" role="status" aria-live="polite"></p>
           <p class="delivery-help">Confira se esta é a localização da entrega. Para entregar em outro endereço, escolha “Enviar para outro local”.</p>
         </div>
@@ -288,7 +289,7 @@
 <script src="internal-routing.js?v=20261102-local"></script>
 <script src="delivery-map.js?v=20261102-local"></script>
 <script src="delivery-routes.js?v=20261206-taxas"></script>
-<script src="script.js?v=20261209-checkout2"></script>
+<script src="script.js?v=20261210-local-auto"></script>
 <section id="collectionClosed" role="dialog" aria-modal="true" aria-labelledby="collectionTitle" tabindex="-1" hidden>
   <div class="collection-content">
     <img src="assets/marca/logo-casa-acai.webp" alt="Casa do Açaí BG" width="640" height="640">
