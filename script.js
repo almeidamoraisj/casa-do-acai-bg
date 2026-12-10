@@ -790,6 +790,8 @@ async function fillLocationAddress(location, requestId) {
     const filledAutomatically = field.value === initialValue;
     if (filledAutomatically) {
       field.value = [address.street || 'Localização no mapa', address.neighborhood, address.city].filter(Boolean).join(' - ');
+      const review = document.getElementById('locationVerified');
+      if (review && deliveryLocation && field.value.trim() && (address.street || address.neighborhood || address.city)) review.checked = true;
     }
     suggestCity(address.city);
     suggestNeighborhood(address.neighborhood);
@@ -828,7 +830,13 @@ function deliveryReady() {
   return deliveryMode === 'current' ? deliveryLocation !== null && !!document.getElementById('currentAddress').value.trim() :
     deliveryMode === 'other' && !!document.getElementById('custAddress').value.trim();
 }
+function selectPaymentDelivery() {
+  updateConfirmState();
+  if (document.getElementById('custPayment').value && !deliveryMode) document.getElementById('deliveryCurrent').click();
+}
 function selectDelivery(mode) {
+  const review = document.getElementById('locationVerified');
+  if (review) review.checked = false;
   manualDeliveryLocation=null;manualDeliveryAddressAtPin='';manualDeliveryCityAtPin='';
   document.getElementById('deliveryPinPanel').hidden=true;document.getElementById('deliveryPinStatus').textContent='';
   document.getElementById('deliveryPinOpen').hidden=true;
