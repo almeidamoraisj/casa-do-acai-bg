@@ -208,6 +208,9 @@ const ADICIONAIS = [
 const ITEMS = [];
 const drafts = {};
 const cart = [];
+const iosCheckout = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let iosLocationExplained = false, iosRetryPending = false;
+const iosDraftKey = 'casa-acai-ios-recovery';
 let nextCartId = 0;
 
 function regItem(label, price, category) {
@@ -844,6 +847,8 @@ function selectPaymentDelivery() {
   if (document.getElementById('custPayment').value && !deliveryMode) document.getElementById('deliveryCurrent').click();
 }
 function selectDelivery(mode) {
+  if (iosCheckout && mode === 'current' && !iosLocationExplained) { document.getElementById('iosLocationIntro').showModal(); return; }
+  if (iosCheckout) iosRetryPending = false;
   const review = document.getElementById('locationVerified');
   if (review) { review.disabled = mode !== 'other' && !locationAutoFilledThisSession; review.checked = false; }
   manualDeliveryLocation=null;manualDeliveryAddressAtPin='';manualDeliveryCityAtPin='';
@@ -921,6 +926,7 @@ function selectDelivery(mode) {
       stopLocationCapture();
       fail('Permissão de localização negada. Veja abaixo como liberar o acesso.');
       document.getElementById('locationDeniedHelp').hidden = false;
+      if (iosCheckout) { iosRetryPending = true; saveIosDraft(); }
       requestAnimationFrame(() => {
         if (requestId !== locationRequestId || deliveryMode !== 'current') return;
         document.getElementById('locationStatus').scrollIntoView({behavior: 'smooth', block: 'start'});
@@ -1119,6 +1125,7 @@ function confirmOrder() {
   msg = `*Casa do Açaí BG*\nPedido: ${lastOrderCode}\n\n` + msg;
   const url = `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(msg)}`;
   repeatSave(lastOrderCode);
+  if (iosCheckout) { try { sessionStorage.removeItem(iosDraftKey); } catch(e) {} }
   window.open(url, '_blank');
 }
 
@@ -1196,3 +1203,36 @@ function repeatRender(){
   wrap.append(card(history[0]));
 }
 repeatRender();
+
+// Recuperação de localização exclusiva do iOS; rascunho temporário nesta aba.
+function saveIosDraft(){
+ if(!iosCheckout || !iosRetryPending || !cart.length)return;
+ try{
+ const fields={};for(const id of ['custName','custPhone','custPayment','custNote','currentAddress','custAddress','custComplement','deliveryCity','deliveryNeighborhood','otherNeighborhood']){const el=document.getElementById(id);if(el)fields[id]=el.value;}
+ sessionStorage.setItem(iosDraftKey,JSON.stringify({at:Date.now(),fields,items:cart.map(p=>({label:p.label,category:p.category,qty:p.qty,extras:p.extras.map(a=>a.name),removed:[...p.removed]}))}));
+ }catch(e){}
+}
+if(iosCheckout){
+ const intro=document.getElementById('iosLocationIntro');
+ document.getElementById('iosLocationAllow').onclick=()=>{iosLocationExplained=true;intro.close();selectDelivery('current');};
+ document.getElementById('iosLocationCancel').onclick=()=>intro.close();
+ document.getElementById('iosLocationReload').hidden=false;
+ document.getElementById('iosLocationReload').onclick=()=>{saveIosDraft();location.reload();};
+ let left=false,lastRetry=0;
+ function resumeIosLocation(){if(!left||!iosRetryPending||deliveryMode!=='current'||document.hidden||Date.now()-lastRetry<1500)return;left=false;lastRetry=Date.now();selectDelivery('current');}
+ window.addEventListener('blur',()=>{if(iosRetryPending){left=true;saveIosDraft();}});
+ window.addEventListener('focus',resumeIosLocation);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(iosRetryPending){left=true;saveIosDraft();}}else resumeIosLocation();});
+ window.addEventListener('pagehide',saveIosDraft);
+ document.addEventListener('input',saveIosDraft);document.addEventListener('change',saveIosDraft);
+ try{
+ const raw=sessionStorage.getItem(iosDraftKey);sessionStorage.removeItem(iosDraftKey);
+ if(raw){const draft=JSON.parse(raw);if(Date.now()-draft.at<30*60*1000 && Array.isArray(draft.items)){
+ const items=draft.items.map(repeatResolve);if(items.length&&items.every(Boolean)){
+ items.forEach(p=>cart.push({...p,id:nextCartId++}));
+ for(const [id,value] of Object.entries(draft.fields||{})){const el=document.getElementById(id);if(el)el.value=value;}
+ iosLocationExplained=true;renderAll();openCart();selectDelivery('current');
+ }
+ }}
+ }catch(e){}
+}
