@@ -5,7 +5,7 @@
   const router=await root.CASA_INTERNAL_ROUTING.load(),data=router.data;
   const panel=document.getElementById('deliveryPinPanel'),canvas=document.getElementById('deliveryPinCanvas'),ctx=canvas.getContext('2d');
   panel.hidden=false;
-  let center=selected?[selected.latitude,selected.longitude]:city==='Pontal do Araguaia'?[-15.904,-52.257]:[-15.902,-52.244];
+  let center=selected?[selected.latitude,selected.longitude]:city==='Pontal do Araguaia'?[-15.904,-52.257]:city==='Aragarças'?[-15.902,-52.244]:[-15.894,-52.258];
   const query=normalize(address.split(' - ')[0].split(',')[0].replace(/\s+\d+\s*$/,''));
   if(!selected&&query.length>3){
    const matched=data.segments.filter(s=>normalize(data.wayNames[s[4]])===query);
