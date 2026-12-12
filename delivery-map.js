@@ -1,7 +1,7 @@
 (function(root){
  'use strict';
  const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(?:rua|avenida|av|r)\b/g,'').replace(/[^a-z0-9]/g,'');
- async function show({city,address,selected,onSelect}){
+ async function showLocal({city,address,selected,onSelect}){
   const router=await root.CASA_INTERNAL_ROUTING.load(),data=router.data;
   const panel=document.getElementById('deliveryPinPanel'),canvas=document.getElementById('deliveryPinCanvas'),ctx=canvas.getContext('2d');
   panel.hidden=false;
@@ -38,6 +38,27 @@
   document.getElementById('deliveryPinUse').onclick=()=>{const p=point||center;onSelect({latitude:p[0],longitude:p[1]});panel.hidden=true;};
   document.getElementById('deliveryPinCancel').onclick=()=>{panel.hidden=true;};
   draw();canvas.focus();
+ }
+ let map,marker;
+ async function show(options){
+  const panel=document.getElementById('deliveryPinPanel'),host=document.getElementById('deliveryLeaflet'),canvas=document.getElementById('deliveryPinCanvas');
+  const frame=()=>requestAnimationFrame(()=>{const controls=panel.querySelector('.delivery-map-controls');controls.scrollIntoView({behavior:'smooth',block:'end'});});
+  if(!root.L){host.hidden=true;canvas.hidden=false;await showLocal(options);frame();return;}
+  panel.hidden=false;host.hidden=false;canvas.hidden=true;
+  const center=options.selected?[options.selected.latitude,options.selected.longitude]:options.city==='Pontal do Araguaia'?[-15.904,-52.257]:options.city==='Aragarças'?[-15.902,-52.244]:[-15.894,-52.258];
+  if(map){map.remove();map=null;}
+  map=L.map(host,{zoomControl:false}).setView(center,15);
+  const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  marker=L.marker(center,{draggable:true}).addTo(map);
+  map.on('click',e=>marker.setLatLng(e.latlng));
+  document.getElementById('deliveryPinZoomIn').onclick=()=>map.zoomIn();
+  document.getElementById('deliveryPinZoomOut').onclick=()=>map.zoomOut();
+  document.getElementById('deliveryPinUse').onclick=()=>{const p=marker.getLatLng();options.onSelect({latitude:p.lat,longitude:p.lng});panel.hidden=true;};
+  document.getElementById('deliveryPinCancel').onclick=()=>{panel.hidden=true;};
+  let loaded=false,failed=false;
+  tiles.on('tileload',()=>{loaded=true;});
+  tiles.on('tileerror',async()=>{if(loaded||failed||panel.hidden)return;failed=true;map.remove();map=null;host.hidden=true;canvas.hidden=false;try{await showLocal(options);frame();}catch(e){document.getElementById('deliveryPinStatus').textContent='Mapa indisponível. Informe o endereço manualmente.';}});
+  requestAnimationFrame(()=>{if(map)map.invalidateSize();frame();});
  }
  root.CASA_DELIVERY_MAP={show};
 })(window);
