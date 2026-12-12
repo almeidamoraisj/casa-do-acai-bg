@@ -71,6 +71,19 @@
 .permission-manual{display:block;margin:10px auto 0;background:none;border:0;color:#e1c3e8;text-decoration:underline;font:inherit;font-size:.9em}
 #permissionStep{text-align:center;min-height:2.5em;margin:8px 0}
 @media(prefers-reduced-motion:reduce){.permission-pointer{transition:none}}
+</style><style>
+.realdemo{background:#151619;color:#e4e4e8;min-height:132px;display:flex;flex-direction:column;justify-content:center;font-size:14px;gap:5px}
+.realdemo.safari{background:#f1f1f5;color:#222}
+.realbar{background:#343538;border-radius:22px;padding:10px;display:flex;align-items:center;gap:8px;font-size:12px}
+.safari .realbar{background:white}
+.realrow{padding:8px;border-bottom:1px solid #7775;position:relative}
+.realrow small{opacity:.8}
+.switch{float:right;border:2px solid #aaa;border-radius:20px;width:38px;color:#aaa;padding:0 3px}
+.switch.on{background:#afc7ff;color:#17345e;text-align:right}
+.tap{outline:2px solid #ff48a8;border-radius:7px;animation:tapPulse 1s infinite alternate}
+.retrymock{padding:10px;border:1px solid #9565a0;border-radius:10px;background:#44204f;color:white;text-align:center}
+@keyframes tapPulse{to{outline-offset:4px}}
+@media(prefers-reduced-motion:reduce){.tap{animation:none}}
 </style></head>
 <body>
 
@@ -227,14 +240,10 @@
           <button type="button" id="locationRetry" onclick="selectDelivery('current')" hidden>Tentar novamente</button>
           <div id="locationDeniedHelp" hidden>
   <div class="permission-tabs"><button type="button" data-browser="chrome">Chrome</button><button type="button" data-browser="safari">Safari</button></div>
-  <div class="permission-demo" aria-label="Tutorial ilustrativo de permissão">
-    <div class="permission-browser"><span id="permissionIcon">☷</span><span>cardápio digital</span><span>⋮</span></div>
-    <div class="permission-sheet"><strong id="permissionHeading">Permissões do site</strong><div>📍 Localização <span class="permission-allow">Permitir</span></div></div>
-    <div class="permission-pointer">☝</div>
-  </div>
-  <p id="permissionStep" class="delivery-help" aria-live="off"></p>
-  <div class="permission-nav"><button type="button" id="permissionPrev" aria-label="Passo anterior">‹</button><span id="permissionCount">1 / 3</span><button type="button" id="permissionNext" aria-label="Próximo passo">›</button><button type="button" id="permissionPause">Pausar</button></div>
-  <button type="button" class="permission-manual" onclick="selectDelivery('other')">Prefiro digitar meu endereço</button>
+  <div class="permission-demo" id="permissionVisual" aria-label="Tutorial ilustrado"></div>
+<p id="permissionStep" class="delivery-help" aria-live="off"></p>
+<div class="permission-nav"><span id="permissionCount"></span><button type="button" id="permissionPause">Pausar</button></div>
+<button type="button" class="permission-manual" onclick="selectDelivery('other')">Prefiro digitar meu endereço</button>
 </div>
           <label>Endereço da entrega
             <input id="currentAddress" type="text" placeholder="Nome da rua - Bairro - Cidade" oninput="syncCurrentAddress()">
@@ -323,13 +332,26 @@
 <script src="delivery-map.js?v=20261212-leaflet"></script>
 <script>
 (function(){
- const help=document.getElementById('locationDeniedHelp'),demo=help.querySelector('.permission-demo');
+ const help=document.getElementById('locationDeniedHelp'),visual=document.getElementById('permissionVisual');
  let browser=/iPhone|iPad|iPod/.test(navigator.userAgent)?'safari':'chrome',step=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const steps={chrome:['Toque no ícone de controles ao lado do endereço.','Abra Permissões e selecione Localização.','Escolha Permitir e toque em Tentar novamente.'],safari:['Abra o menu da página ao lado do endereço.','Abra Ajustes do Site e selecione Localização.','Escolha Permitir e toque em Tentar novamente.']};
- function render(){demo.dataset.step=step;document.getElementById('permissionIcon').textContent=browser==='safari'?'aA':'☷';document.getElementById('permissionHeading').textContent=browser==='safari'?'Ajustes do Site':'Permissões do site';document.getElementById('permissionStep').textContent=steps[browser][step];document.getElementById('permissionCount').textContent=(step+1)+' / 3';document.getElementById('permissionPause').textContent=paused?'Reproduzir':'Pausar';help.querySelectorAll('[data-browser]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.browser===browser)));}
+ const chrome=[
+ ['Toque no ícone ao lado do endereço.','<div class="realbar"><b class="tap">☷</b> cardapiosobmedida.com.br　⋮</div>'],
+ ['Abra Permissões.','<div class="realrow">🔒　 A conexão é segura</div><div class="realrow">◉　 Cookies e dados de sites</div><div class="realrow tap">☷　 Permissões<br><small>　　 Bloqueada: Local</small></div>'],
+ ['Ative o interruptor Local.','<div class="realrow">‹　 Permissões</div><div class="realrow">Local <span class="switch tap">●</span><br><small>Sem permissão</small></div>'],
+ ['Confira se a localização está ativada.','<div class="realrow">‹　 Permissões</div><div class="realrow">Local <span class="switch on tap">●</span><br><small>Ativada • Exata</small></div>'],
+ ['Volte ao cardápio e tente novamente.','<div class="realrow">Permissão de localização negada.</div><div class="retrymock tap">Tentar novamente</div>']
+ ];
+ const safari=[
+ ['Abra o menu da página ao lado do endereço.','<div class="realbar"><b class="tap">▤</b> cardapiosobmedida.com.br</div>'],
+ ['Abra Mais (•••) ou Ajustes do Site.','<div class="realrow">Menu da página <span class="tap">•••</span></div><div class="realrow tap">Ajustes do Site　›</div>'],
+ ['Selecione Localização.','<div class="realrow">Ajustes do Site</div><div class="realrow tap">Localização　 Negar　›</div>'],
+ ['Escolha Permitir.','<div class="realrow">Perguntar</div><div class="realrow">Negar</div><div class="realrow tap">Permitir　✓</div>'],
+ ['Volte ao cardápio e tente novamente.','<div class="retrymock tap">Tentar novamente</div>']
+ ];
+ function render(){const steps=browser==='safari'?safari:chrome;visual.className='permission-demo realdemo '+browser;visual.innerHTML=steps[step][1];document.getElementById('permissionStep').textContent=steps[step][0];document.getElementById('permissionCount').textContent=(step+1)+' / '+steps.length;document.getElementById('permissionPause').textContent=paused?'Reproduzir':'Pausar';help.querySelectorAll('[data-browser]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.browser===browser)));}
  help.querySelectorAll('[data-browser]').forEach(b=>b.onclick=()=>{browser=b.dataset.browser;step=0;render();});
- document.getElementById('permissionPrev').onclick=()=>{step=(step+2)%3;render();};document.getElementById('permissionNext').onclick=()=>{step=(step+1)%3;render();};document.getElementById('permissionPause').onclick=()=>{paused=!paused;render();};
- setInterval(()=>{if(!help.hidden&&!paused){step=(step+1)%3;render();}},3500);render();
+ document.getElementById('permissionPause').onclick=()=>{paused=!paused;render();};
+ setInterval(()=>{if(!help.hidden&&!paused){step=(step+1)%5;render();}},3000);render();
 })();
 </script>
 <script src="delivery-routes.js?v=20261206-taxas"></script>
