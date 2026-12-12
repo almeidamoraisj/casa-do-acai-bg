@@ -223,7 +223,7 @@
           <label>Endereço de entrega
             <textarea id="custAddress" rows="3" placeholder="Rua - Bairro - Cidade" oninput="syncOtherAddress()"></textarea>
           </label>
-          <button type="button" id="deliveryPinOpen" onclick="openDeliveryPin()" hidden>Marcar entrega no mapa</button>
+          <button type="button" id="deliveryPinOpen" onclick="openDeliveryPin()" hidden>Escolher local no mapa</button>
           <p id="deliveryPinStatus" class="delivery-help" role="status"></p>
           <div id="deliveryPinPanel" hidden>
             <p class="delivery-help">Toque no ponto da entrega. Arraste o mapa e use +/− para aproximar. Depois toque em “Usar este ponto”.</p>
@@ -241,7 +241,7 @@
           </label>
         </div>
         <label class="location-check" id="locationReview"><input id="locationVerified" type="checkbox" disabled onchange="updateConfirmState()"> Confirmar meu local</label>
-        <p class="delivery-help">Permita a localização para preencher seu endereço automaticamente e liberar a confirmação do pedido.</p>
+        <p class="delivery-help">Para meu local, permita o GPS. Para outro local, informe o endereço ou escolha um ponto no mapa e confirme manualmente.</p>
         <details id="deliveryCorrection" class="delivery-correction">
           <summary>Conferir ou corrigir bairro e cidade</summary>
         <label>Cidade da entrega
@@ -295,9 +295,9 @@
 <script src="google-maps-config.js?v=c1c6724085e7"></script>
 <script src="bairros-referencia.js?v=20261207-acacias15"></script>
 <script src="internal-routing.js?v=20261102-local"></script>
-<script src="delivery-map.js?v=20261102-local"></script>
+<script src="delivery-map.js?v=20261212-outro-local"></script>
 <script src="delivery-routes.js?v=20261206-taxas"></script>
-<script src="script.js?v=20261212-confirmacao"></script>
+<script src="script.js?v=20261212-outro-local"></script>
 <section id="collectionClosed" role="dialog" aria-modal="true" aria-labelledby="collectionTitle" tabindex="-1" hidden>
   <div class="collection-content">
     <img src="assets/marca/logo-casa-acai.webp" alt="Casa do Açaí BG" width="640" height="640">
