@@ -52,7 +52,26 @@
   },true);
 })();
 </script>
-</head>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+#deliveryLeaflet{height:clamp(180px,32dvh,320px);width:100%;border-radius:14px;z-index:0;background:#e8e5df}
+#deliveryLeaflet[hidden],#deliveryPinCanvas[hidden],#locationDeniedHelp[hidden]{display:none!important}
+#locationDeniedHelp{margin:12px 0; padding:12px;border:1px solid #704378;border-radius:14px}
+.permission-tabs,.permission-nav{display:flex;gap:8px;align-items:center;justify-content:center}
+.permission-tabs button,.permission-nav button{background:#44204f;color:white;border:1px solid #805087;border-radius:9px;padding:8px 12px;font:inherit}
+.permission-tabs button[aria-pressed=true]{background:#d92788}
+.permission-demo{position:relative;background:#f1eef3;color:#26212a;border-radius:12px;margin-top:10px;padding:12px;min-height:110px;overflow:hidden}
+.permission-browser{display:flex;justify-content:space-between;background:#dedbe3;border-radius:20px;padding:8px 12px}
+.permission-sheet{background:white;border-radius:8px;padding:9px;margin-top:8px;font-size:14px}
+.permission-sheet div{display:flex;justify-content:space-between;margin-top:8px}
+.permission-allow{color:#176b38;font-weight:bold}
+.permission-pointer{position:absolute;font-size:30px;left:16px;top:24px;transition:top .35s,left .35s;pointer-events:none}
+.permission-demo[data-step="1"] .permission-pointer{top:62px;left:28%}
+.permission-demo[data-step="2"] .permission-pointer{top:91px;left:76%}
+.permission-manual{display:block;margin:10px auto 0;background:none;border:0;color:#e1c3e8;text-decoration:underline;font:inherit;font-size:.9em}
+#permissionStep{text-align:center;min-height:2.5em;margin:8px 0}
+@media(prefers-reduced-motion:reduce){.permission-pointer{transition:none}}
+</style></head>
 <body>
 
 <nav>
@@ -207,11 +226,16 @@
           <a id="locationMap" target="_blank" rel="noopener noreferrer" hidden>Conferir localização no mapa</a>
           <button type="button" id="locationRetry" onclick="selectDelivery('current')" hidden>Tentar novamente</button>
           <div id="locationDeniedHelp" hidden>
-            <p class="delivery-help"><strong>Como liberar sua localização:</strong> ela ajuda a calcular a taxa de entrega e facilita a chegada do entregador.</p>
-            <p class="delivery-help">No Android (Chrome), toque no ícone ao lado do endereço do site, abra Permissões e permita a localização. No iPhone (Safari), abra o menu da página, Ajustes do Site e permita a localização. Se necessário, habilite a localização nas configurações do celular.</p>
-            <p class="delivery-help">Depois, toque em “Tentar novamente”. Se preferir, informe seu endereço manualmente.</p>
-            <button type="button" onclick="selectDelivery('other')">Informar endereço manualmente</button>
-          </div>
+  <div class="permission-tabs"><button type="button" data-browser="chrome">Chrome</button><button type="button" data-browser="safari">Safari</button></div>
+  <div class="permission-demo" aria-label="Tutorial ilustrativo de permissão">
+    <div class="permission-browser"><span id="permissionIcon">☷</span><span>cardápio digital</span><span>⋮</span></div>
+    <div class="permission-sheet"><strong id="permissionHeading">Permissões do site</strong><div>📍 Localização <span class="permission-allow">Permitir</span></div></div>
+    <div class="permission-pointer">☝</div>
+  </div>
+  <p id="permissionStep" class="delivery-help" aria-live="off"></p>
+  <div class="permission-nav"><button type="button" id="permissionPrev" aria-label="Passo anterior">‹</button><span id="permissionCount">1 / 3</span><button type="button" id="permissionNext" aria-label="Próximo passo">›</button><button type="button" id="permissionPause">Pausar</button></div>
+  <button type="button" class="permission-manual" onclick="selectDelivery('other')">Prefiro digitar meu endereço</button>
+</div>
           <label>Endereço da entrega
             <input id="currentAddress" type="text" placeholder="Nome da rua - Bairro - Cidade" oninput="syncCurrentAddress()">
           </label>
@@ -227,14 +251,14 @@
           <p id="deliveryPinStatus" class="delivery-help" role="status"></p>
           <div id="deliveryPinPanel" hidden>
             <p class="delivery-help">Toque no ponto da entrega. Arraste o mapa e use +/− para aproximar. Depois toque em “Usar este ponto”.</p>
-            <canvas id="deliveryPinCanvas" width="720" height="440" tabindex="0" aria-label="Mapa da entrega: arraste ou use as setas para mover; Enter marca o centro"></canvas>
+            <div id="deliveryLeaflet" hidden aria-label="Mapa interativo da entrega"></div><canvas id="deliveryPinCanvas" width="720" height="440" tabindex="0" aria-label="Mapa da entrega: arraste ou use as setas para mover; Enter marca o centro"></canvas>
             <div class="delivery-map-controls">
               <button type="button" id="deliveryPinZoomIn" aria-label="Aproximar mapa">+</button>
               <button type="button" id="deliveryPinZoomOut" aria-label="Afastar mapa">−</button>
               <button type="button" id="deliveryPinUse">Usar este ponto</button>
               <button type="button" id="deliveryPinCancel">Fechar mapa</button>
             </div>
-            <p class="delivery-help">Mapa local aproximado · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></p>
+            <p class="delivery-help">Dados do mapa · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></p>
           </div>
           <label>Complemento (opcional)
             <input id="custComplement" type="text" placeholder="Apartamento, bloco ou ponto de referência">
@@ -295,7 +319,19 @@
 <script src="google-maps-config.js?v=c1c6724085e7"></script>
 <script src="bairros-referencia.js?v=20261207-acacias15"></script>
 <script src="internal-routing.js?v=20261102-local"></script>
-<script src="delivery-map.js?v=20261212-outro-local"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="delivery-map.js?v=20261212-leaflet"></script>
+<script>
+(function(){
+ const help=document.getElementById('locationDeniedHelp'),demo=help.querySelector('.permission-demo');
+ let browser=/iPhone|iPad|iPod/.test(navigator.userAgent)?'safari':'chrome',step=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const steps={chrome:['Toque no ícone de controles ao lado do endereço.','Abra Permissões e selecione Localização.','Escolha Permitir e toque em Tentar novamente.'],safari:['Abra o menu da página ao lado do endereço.','Abra Ajustes do Site e selecione Localização.','Escolha Permitir e toque em Tentar novamente.']};
+ function render(){demo.dataset.step=step;document.getElementById('permissionIcon').textContent=browser==='safari'?'aA':'☷';document.getElementById('permissionHeading').textContent=browser==='safari'?'Ajustes do Site':'Permissões do site';document.getElementById('permissionStep').textContent=steps[browser][step];document.getElementById('permissionCount').textContent=(step+1)+' / 3';document.getElementById('permissionPause').textContent=paused?'Reproduzir':'Pausar';help.querySelectorAll('[data-browser]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.browser===browser)));}
+ help.querySelectorAll('[data-browser]').forEach(b=>b.onclick=()=>{browser=b.dataset.browser;step=0;render();});
+ document.getElementById('permissionPrev').onclick=()=>{step=(step+2)%3;render();};document.getElementById('permissionNext').onclick=()=>{step=(step+1)%3;render();};document.getElementById('permissionPause').onclick=()=>{paused=!paused;render();};
+ setInterval(()=>{if(!help.hidden&&!paused){step=(step+1)%3;render();}},3500);render();
+})();
+</script>
 <script src="delivery-routes.js?v=20261206-taxas"></script>
 <script src="script.js?v=20261212-outro-local"></script>
 <section id="collectionClosed" role="dialog" aria-modal="true" aria-labelledby="collectionTitle" tabindex="-1" hidden>
