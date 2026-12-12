@@ -392,6 +392,10 @@ function renderCartItems() {
 
 // ---- Entrega: localização autorizada ou endereço digitado ----
 let deliveryMode = null;
+let locationAutoFilledThisSession = false;
+function locationConfirmationReady() {
+  return locationAutoFilledThisSession && document.getElementById('locationVerified').checked;
+}
 let deliveryLocation = null;
 let locationRequestId = 0;
 let locationWatch = null;
@@ -791,7 +795,12 @@ async function fillLocationAddress(location, requestId) {
     if (filledAutomatically) {
       field.value = [address.street || 'Localização no mapa', address.neighborhood, address.city].filter(Boolean).join(' - ');
       const review = document.getElementById('locationVerified');
-      if (review && deliveryLocation && field.value.trim() && (address.street || address.neighborhood || address.city)) review.checked = true;
+      if (review && deliveryLocation && field.value.trim() && (address.street || address.neighborhood || address.city)) {
+        locationAutoFilledThisSession = true;
+        review.disabled = false;
+        review.checked = true;
+        updateConfirmState();
+      }
     }
     suggestCity(address.city);
     suggestNeighborhood(address.neighborhood);
@@ -836,7 +845,7 @@ function selectPaymentDelivery() {
 }
 function selectDelivery(mode) {
   const review = document.getElementById('locationVerified');
-  if (review) review.checked = false;
+  if (review) { review.disabled = !locationAutoFilledThisSession; review.checked = false; }
   manualDeliveryLocation=null;manualDeliveryAddressAtPin='';manualDeliveryCityAtPin='';
   document.getElementById('deliveryPinPanel').hidden=true;document.getElementById('deliveryPinStatus').textContent='';
   document.getElementById('deliveryPinOpen').hidden=true;
@@ -1023,7 +1032,7 @@ function updateConfirmState() {
 
   document.getElementById('cartTotal').textContent = fmtBRL(orderTotal());
   document.getElementById('cartDeliveryFee').textContent = deliveryFee()===null ? (isRouteCity(document.getElementById('deliveryCity').value) && deliveryRoute.status==='pending' ? 'Calculando…' : 'Não calculada') : deliveryFee()===0 ? 'GRÁTIS' : fmtBRL(deliveryFee());
-  document.getElementById('cartConfirmBtn').disabled = !(hasItems && name && phone && payment);
+  document.getElementById('cartConfirmBtn').disabled = !(hasItems && name && phone && payment && locationConfirmationReady());
 }
 
 // ---- Barra flutuante ----
@@ -1063,7 +1072,7 @@ function confirmOrder() {
   const payment = document.getElementById('custPayment').value;
   const note = document.getElementById('custNote').value.trim();
   const change = cashChange();
-  if (!name || !phone || !payment) return;
+  if (!name || !phone || !payment || !locationConfirmationReady()) return;
   const fee = deliveryFee();
   saveCustomerContact();
   let msg = `Cliente: ${name}\nContato: ${phone}\n`;
