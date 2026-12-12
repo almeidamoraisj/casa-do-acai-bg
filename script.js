@@ -921,6 +921,10 @@ function selectDelivery(mode) {
       stopLocationCapture();
       fail('Permissão de localização negada. Veja abaixo como liberar o acesso.');
       document.getElementById('locationDeniedHelp').hidden = false;
+      requestAnimationFrame(() => {
+        if (requestId !== locationRequestId || deliveryMode !== 'current') return;
+        document.getElementById('locationStatus').scrollIntoView({behavior: 'smooth', block: 'start'});
+      });
       setDeliveryFeeStatus('Localização não autorizada. Taxa de entrega não calculada.');
     } else if (best) finishCapture();
     else {stopLocationCapture();fail('Não foi possível obter sua localização. Tente novamente ou escolha “Enviar para outro local”.');}
