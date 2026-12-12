@@ -84,7 +84,7 @@
 .retrymock{padding:10px;border:1px solid #9565a0;border-radius:10px;background:#44204f;color:white;text-align:center}
 @keyframes tapPulse{to{outline-offset:4px}}
 @media(prefers-reduced-motion:reduce){.tap{animation:none}}
-</style></head>
+</style><style>#iosLocationIntro::backdrop{background:#0009}#iosLocationReload[hidden]{display:none!important}</style></head>
 <body>
 
 <nav>
@@ -239,6 +239,7 @@
           <a id="locationMap" target="_blank" rel="noopener noreferrer" hidden>Conferir localização no mapa</a>
           <button type="button" id="locationRetry" onclick="selectDelivery('current')" hidden>Tentar novamente</button>
           <div id="locationDeniedHelp" hidden>
+<button type="button" id="iosLocationReload" class="permission-manual" hidden>Recarregar sem perder meu pedido</button>
   <div class="permission-tabs"><button type="button" data-browser="chrome">Chrome</button><button type="button" data-browser="safari">Safari</button></div>
   <div class="permission-demo" id="permissionVisual" aria-label="Tutorial ilustrado"></div>
 <p id="permissionStep" class="delivery-help" aria-live="off"></p>
@@ -355,7 +356,11 @@
 })();
 </script>
 <script src="delivery-routes.js?v=20261206-taxas"></script>
-<script src="script.js?v=20261212-permissao-scroll"></script>
+<dialog id="iosLocationIntro" style="background:#321442;color:white;border:1px solid #805087;border-radius:20px;padding:24px;width:min(88vw,380px);box-sizing:border-box;text-align:center">
+<h2>Onde vamos entregar seu açaí?</h2><p>Permita sua localização para calcular a entrega e facilitar a chegada do entregador. Na próxima tela, escolha Permitir.</p>
+<button type="button" id="iosLocationAllow" style="background:#d92788;color:white;border:0;border-radius:12px;padding:14px;width:100%;font:inherit;font-weight:bold">Permitir minha localização</button>
+<button type="button" id="iosLocationCancel" class="permission-manual">Agora não</button></dialog>
+<script src="script.js?v=20261212-ios-recovery"></script>
 <section id="collectionClosed" role="dialog" aria-modal="true" aria-labelledby="collectionTitle" tabindex="-1" hidden>
   <div class="collection-content">
     <img src="assets/marca/logo-casa-acai.webp" alt="Casa do Açaí BG" width="640" height="640">
