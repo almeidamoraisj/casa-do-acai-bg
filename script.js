@@ -146,7 +146,7 @@ function updateNeighborhood() {
   const other=document.getElementById('deliveryNeighborhood').value==='other';
   document.getElementById('otherNeighborhoodLabel').hidden=!other;
   const neighborhood=selectedNeighborhood();
-  document.getElementById('deliveryPinOpen').hidden=!(deliveryMode==='other' && isRouteCity(document.getElementById('deliveryCity').value) && usesInternalRoutes());
+  document.getElementById('deliveryPinOpen').hidden=deliveryMode !== 'other';
   refreshDeliveryRoute();
   const fee=deliveryFee();
   document.getElementById('deliveryCorrection').hidden = deliveryMode === 'current';
@@ -394,7 +394,7 @@ function renderCartItems() {
 let deliveryMode = null;
 let locationAutoFilledThisSession = false;
 function locationConfirmationReady() {
-  return locationAutoFilledThisSession && document.getElementById('locationVerified').checked;
+  return document.getElementById('locationVerified').checked && (deliveryMode === 'other' ? !!(document.getElementById('custAddress').value.trim() || manualDeliveryLocation) : deliveryMode === 'current' && locationAutoFilledThisSession);
 }
 let deliveryLocation = null;
 let locationRequestId = 0;
@@ -414,7 +414,7 @@ function usesInternalRoutes() { return window.CASA_DELIVERY_ROUTES?.provider?.()
 async function openDeliveryPin() {
   const city=document.getElementById('deliveryCity').value,address=document.getElementById('custAddress').value.trim();
   const status=document.getElementById('deliveryPinStatus');
-  if(!isRouteCity(city)||!address){status.textContent='Informe o endereço e a cidade antes de marcar o ponto.';return;}
+  if(deliveryMode !== 'other') return;
   status.textContent='Carregando mapa da entrega…';
   try {
     await window.CASA_DELIVERY_MAP.show({city,address,selected:manualDeliveryLocation,onSelect:location=>{
@@ -425,7 +425,7 @@ async function openDeliveryPin() {
       resetDeliveryRoute();updateNeighborhood();
     }});
     status.textContent='Marque a entrega e confirme o ponto no mapa.';
-  } catch(error) {status.textContent='Não foi possível abrir o mapa. Toque em “Marcar entrega no mapa” para tentar novamente.';}
+  } catch(error) {status.textContent='Não foi possível abrir o mapa. Toque em “Escolher local no mapa” para tentar novamente.';}
 }
 let deliveryRoute = {key:'',status:'idle',distanceMeters:null};
 let deliveryRouteSerial = 0;
@@ -845,10 +845,10 @@ function selectPaymentDelivery() {
 }
 function selectDelivery(mode) {
   const review = document.getElementById('locationVerified');
-  if (review) { review.disabled = !locationAutoFilledThisSession; review.checked = false; }
+  if (review) { review.disabled = mode !== 'other' && !locationAutoFilledThisSession; review.checked = false; }
   manualDeliveryLocation=null;manualDeliveryAddressAtPin='';manualDeliveryCityAtPin='';
   document.getElementById('deliveryPinPanel').hidden=true;document.getElementById('deliveryPinStatus').textContent='';
-  document.getElementById('deliveryPinOpen').hidden=true;
+  document.getElementById('deliveryPinOpen').hidden=mode !== 'other';
   resetDeliveryRoute();
   document.getElementById('deliveryCity').value = '';
   document.getElementById('deliveryNeighborhood').value = '';
@@ -1100,7 +1100,7 @@ function confirmOrder() {
     msg += `Endereço: ${deliveryAddressForMessage(document.getElementById('custAddress').value.trim()) || 'Não informado'}`;
     const complement = document.getElementById('custComplement').value.trim();
     if (complement) msg += `\nComplemento: ${complement}`;
-    if(usesInternalRoutes() && manualDeliveryLocation)msg += `\nLocalização: https://www.google.com/maps?q=${manualDeliveryLocation.latitude},${manualDeliveryLocation.longitude}`;
+    if(manualDeliveryLocation)msg += `\nLocalização: https://www.google.com/maps?q=${manualDeliveryLocation.latitude},${manualDeliveryLocation.longitude}`;
   }
 
   if (selectedNeighborhood()) msg += `\nBairro: ${selectedNeighborhood()}`;
