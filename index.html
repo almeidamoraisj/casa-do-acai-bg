@@ -20,11 +20,12 @@
 </style>
 <script>
 (function(){
-  const formatter = new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const formatter = new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   function isOpen(date = new Date()){
     const parts = Object.fromEntries(formatter.formatToParts(date).map(p=>[p.type,p.value]));
     const minutes = Number(parts.hour)*60+Number(parts.minute);
-    return parts.weekday !== 'Tue' && minutes >= 820;
+    const exceptionalOpening = parts.year === '2026' && parts.month === '12' && parts.day === '22';
+    return (parts.weekday !== 'Tue' || exceptionalOpening) && minutes >= 820;
   }
   window.isCollectionOpen = isOpen;
   function refresh(){
