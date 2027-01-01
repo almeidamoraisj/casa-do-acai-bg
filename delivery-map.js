@@ -30,7 +30,7 @@
   function position(event){const box=canvas.getBoundingClientRect();return [(event.clientX-box.left)*W/box.width,(event.clientY-box.top)*H/box.height];}
   canvas.onpointerdown=event=>{const p=position(event);drag={p,center:[...center],moved:false};canvas.setPointerCapture(event.pointerId);};
   canvas.onpointermove=event=>{if(!drag)return;const p=position(event),dx=p[0]-drag.p[0],dy=p[1]-drag.p[1];if(Math.hypot(dx,dy)>5)drag.moved=true;center=[drag.center[0]+dy*scale/latMeters,drag.center[1]-dx*scale/lonMeters];draw();};
-  canvas.onpointerup=event=>{if(!drag)return;const p=position(event);if(!drag.moved)point=latlon(...p);drag=null;draw();};
+  canvas.onpointerup=event=>{if(!drag)return;const p=position(event);if(!drag.moved)point=latlon(...p);else point=[...center];drag=null;draw();if(point)onSelect({latitude:point[0],longitude:point[1]});};
   canvas.onpointercancel=()=>{drag=null;};
   canvas.onkeydown=event=>{const step=80*scale;if(event.key==='ArrowUp')center[0]+=step/latMeters;else if(event.key==='ArrowDown')center[0]-=step/latMeters;else if(event.key==='ArrowLeft')center[1]-=step/lonMeters;else if(event.key==='ArrowRight')center[1]+=step/lonMeters;else if(event.key==='Enter')point=[...center];else return;event.preventDefault();draw();};
   document.getElementById('deliveryPinZoomIn').onclick=()=>{scale=Math.max(.35,scale/1.5);draw();};
@@ -50,7 +50,10 @@
   map=L.map(host,{zoomControl:false}).setView(center,15);
   const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
   marker=L.marker(center,{draggable:true}).addTo(map);
-  map.on('click',e=>marker.setLatLng(e.latlng));
+  // Atualiza o endereço sempre que o marcador mudar, inclusive ao arrastá-lo.
+  const reportMarker=()=>{const p=marker.getLatLng();options.onSelect({latitude:p.lat,longitude:p.lng});};
+  marker.on('dragend',reportMarker);
+  map.on('click',e=>{marker.setLatLng(e.latlng);reportMarker();});
   document.getElementById('deliveryPinZoomIn').onclick=()=>map.zoomIn();
   document.getElementById('deliveryPinZoomOut').onclick=()=>map.zoomOut();
   document.getElementById('deliveryPinUse').onclick=()=>{const p=marker.getLatLng();options.onSelect({latitude:p.lat,longitude:p.lng});panel.hidden=true;};
