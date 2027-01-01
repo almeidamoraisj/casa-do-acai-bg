@@ -415,21 +415,29 @@ function stopLocationCapture() {
 let manualDeliveryLocation=null;
 let manualDeliveryAddressAtPin='';
 let manualDeliveryCityAtPin='';
+let manualPinSession=0;
+let manualPinAddressController=null;
+let manualPinAddressRequest=0;
 function usesInternalRoutes() { return window.CASA_DELIVERY_ROUTES?.provider?.()!=='google'; }
 async function openDeliveryPin() {
   const city=document.getElementById('deliveryCity').value,address=document.getElementById('custAddress').value.trim();
   const status=document.getElementById('deliveryPinStatus');
   if(deliveryMode !== 'other') return;
+  const session=++manualPinSession;
   status.textContent='Carregando mapa da entrega…';
   try {
-    await window.CASA_DELIVERY_MAP.show({city,address,selected:manualDeliveryLocation,onSelect:location=>{
-      // Ignora o mapa se o cliente tiver mudado de endereço enquanto ele carregava.
-      if(deliveryMode!=='other'||document.getElementById('custAddress').value.trim()!==address||document.getElementById('deliveryCity').value!==city)return;
-      manualDeliveryLocation=location;manualDeliveryAddressAtPin=address;manualDeliveryCityAtPin=city;
-      status.textContent='Ponto da entrega marcado. Confira a taxa abaixo.';
-      resetDeliveryRoute();updateNeighborhood();
+    await window.CASA_DELIVERY_MAP.show({city,address,selected:manualDeliveryLocation,onSelect:async location=>{
+      // Cada movimento do marcador inicia uma identificação nova; respostas antigas são descartadas.
+      if(deliveryMode!=='other'||session!==manualPinSession)return;
+      manualDeliveryLocation={latitude:location.latitude,longitude:location.longitude};
+      manualDeliveryAddressAtPin='';
+      manualDeliveryCityAtPin='';
+      resetDeliveryRoute();
+      status.textContent='Ponto atualizado. Identificando endereço, bairro e cidade…';
+      updateNeighborhood();
+      await fillManualPinAddress(location,session);
     }});
-    status.textContent='Marque a entrega e confirme o ponto no mapa.';
+    if(session===manualPinSession)status.textContent='Mova o marcador ou toque no mapa. Endereço, bairro e cidade serão atualizados automaticamente.';
   } catch(error) {status.textContent='Não foi possível abrir o mapa. Toque em “Escolher local no mapa” para tentar novamente.';}
 }
 let deliveryRoute = {key:'',status:'idle',distanceMeters:null};
@@ -840,6 +848,70 @@ async function fillLocationAddress(location, requestId) {
   }
 }
 
+// Identifica o endereço do ponto escolhido no mapa sem depender do modo de GPS atual.
+async function fillManualPinAddress(location,session) {
+  const request=++manualPinAddressRequest;
+  if(manualPinAddressController)manualPinAddressController.abort();
+  const controller=new AbortController();
+  manualPinAddressController=controller;
+  const status=document.getElementById('deliveryPinStatus');
+  const key=`manual:${location.latitude.toFixed(5)},${location.longitude.toFixed(5)}`;
+  try {
+    let address=addressCache.get(key);
+    if(!address) {
+      try { address=await googleLocation(location,controller.signal); }
+      catch(error) { if(controller.signal.aborted)throw error; address={street:'',city:'',neighborhood:''}; }
+      if(!address.street||!address.city||(address.city==='Barra do Garças'&&!address.neighborhood)) {
+        const exact=await reverseAddress(location,18,controller.signal).catch(error=>{if(controller.signal.aborted)throw error;return {};});
+        const a=exact.address||{},city=cityFromResult(exact);
+        if(!address.city||!city||address.city===city) {
+          address.street ||= a.road||a.pedestrian||a.footway||'';
+          address.city ||= city;
+          address.neighborhood ||= neighborhoodFromResult(exact);
+        }
+      }
+      if(address.city==='Barra do Garças'&&!address.neighborhood) {
+        const mapped=mappedNeighborhood(location,address.city);
+        if(mapped)address={...address,neighborhood:mapped.name,neighborhoodApproximate:true,neighborhoodSource:mapped.source||'mapa cadastral'};
+      }
+      if(!address.city) {
+        const broad=await reverseAddress(location,10,controller.signal).catch(error=>{if(controller.signal.aborted)throw error;return {};});
+        address.city=cityFromResult(broad);
+      }
+      if(address.city==='Barra do Garças'&&!address.neighborhood) {
+        for(const zoom of [14,13]) {
+          const region=await reverseAddress(location,zoom,controller.signal).catch(error=>{if(controller.signal.aborted)throw error;return {};});
+          const neighborhood=nearbyNeighborhood(region,location,address.city);
+          if(neighborhood){address.neighborhood=neighborhood;address.neighborhoodApproximate=true;break;}
+        }
+      }
+      if(address.city)addressCache.set(key,address);
+    }
+    if(controller.signal.aborted||request!==manualPinAddressRequest||session!==manualPinSession||deliveryMode!=='other')return;
+    // Prioriza os contornos e correções locais cadastrados pela loja em Barra do Garças.
+    const priority=priorityNeighborhood(location,address.city);
+    if(priority)address={...address,neighborhood:priority.name,neighborhoodApproximate:true,neighborhoodSource:priority.source};
+    const city=canonicalCity(address.city);
+    const street=address.street||'Localização selecionada no mapa';
+    const formatted=[street,address.neighborhood,city].filter(Boolean).join(' - ');
+    document.getElementById('custAddress').value=formatted;
+    suggestCity(city);
+    suggestNeighborhood(address.neighborhood||'');
+    manualDeliveryAddressAtPin=formatted;
+    manualDeliveryCityAtPin=city;
+    status.textContent=city
+      ? (address.neighborhood ? 'Endereço, bairro e cidade atualizados conforme o ponto selecionado.' : 'Endereço e cidade atualizados. Não foi possível identificar o bairro com segurança; selecione-o se necessário.')
+      : 'O endereço foi localizado, mas a cidade não foi identificada entre as cidades atendidas. Confira os dados manualmente.';
+    resetDeliveryRoute();
+    updateNeighborhood();
+  } catch(error) {
+    if(!controller.signal.aborted&&request===manualPinAddressRequest&&session===manualPinSession) {
+      status.textContent='Não foi possível identificar todos os dados deste ponto. Você pode corrigir o endereço, bairro e cidade manualmente.';
+    }
+  } finally {
+    if(manualPinAddressController===controller)manualPinAddressController=null;
+  }
+}
 function deliveryReady() {
   return deliveryMode === 'current' ? deliveryLocation !== null && !!document.getElementById('currentAddress').value.trim() :
     deliveryMode === 'other' && !!document.getElementById('custAddress').value.trim();
@@ -853,7 +925,7 @@ function selectDelivery(mode) {
   if (iosCheckout) iosRetryPending = false;
   const review = document.getElementById('locationVerified');
   if (review) { review.disabled = mode !== 'other' && !locationAutoFilledThisSession; review.checked = false; }
-  manualDeliveryLocation=null;manualDeliveryAddressAtPin='';manualDeliveryCityAtPin='';
+  manualDeliveryLocation=null;manualDeliveryAddressAtPin='';manualDeliveryCityAtPin='';manualPinSession++;manualPinAddressRequest++;if(manualPinAddressController)manualPinAddressController.abort();
   document.getElementById('deliveryPinPanel').hidden=true;document.getElementById('deliveryPinStatus').textContent='';
   document.getElementById('deliveryPinOpen').hidden=mode !== 'other';
   resetDeliveryRoute();
