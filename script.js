@@ -1,5 +1,8 @@
 // ---- Configuração ----
 // Taxas de Barra do Garças em reais. Altere apenas o valor do bairro desejado.
+// Taxas de entrega de Barra do Garças.
+// Os bairros confirmados como gratuitos permanecem com valor zero; os demais
+// que ainda não tinham uma taxa definida recebem a taxa padrão de R$ 6,00.
 const BARRA_NEIGHBORHOOD_FEES = Object.freeze({
   "Abel Lira": 0,
   "Alto Da Boa Vista": 6,
@@ -94,7 +97,7 @@ const BARRA_NEIGHBORHOOD_FEES = Object.freeze({
   "Vila Varjão II": 6,
   "V. M. Carmerino": 6,
   "Zeca Ribeiro": 6,
-  "V. Serrinha": 6
+  "V. Serrinha": 6,
 });
 const BARRA_DEFAULT_FEE = 0; // Bairro ainda não cadastrado, somente em Barra do Garças.
 function normalizeNeighborhood(value) { return String(value || '').replace(/^bairro\s+/i,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''); }
